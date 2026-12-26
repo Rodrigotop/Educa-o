@@ -551,8 +551,8 @@ select.campo { font: inherit; }
 
 @media (max-width: 600px) {
   .navbar-conteudo { flex-wrap: wrap; gap: 0.5rem; }
-  #botao-painel { margin-left: auto; }
-  #botao-painel[hidden] + #botao-sair { margin-left: auto; }
+  .botao-tema { margin-left: auto; }
+  .perfil-nome { display: none; }
   .busca { order: 3; flex-basis: 100%; max-width: none; }
   .topo-topico nav { border-left: 0; padding-left: 0; }
   .hero { padding: 2.5rem 0; }
@@ -563,3 +563,49 @@ select.campo { font: inherit; }
   html { scroll-behavior: auto; }
   * { transition: none !important; }
 }
+
+/* =========================================================
+   9. PERFIL, TOPO DA TELA INICIAL E CARDS
+   ========================================================= */
+.perfil { position: relative; }
+.busca[hidden] ~ .perfil { margin-left: auto; }
+.perfil-botao {
+  display: flex; align-items: center; gap: 0.5rem;
+  font: inherit; color: var(--texto); background: none; cursor: pointer;
+  border: 1px solid var(--borda); border-radius: 99px; padding: 0.25rem 0.7rem 0.25rem 0.25rem;
+}
+.avatar {
+  width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0;
+  display: grid; place-items: center; font-weight: 700; color: #fff;
+  background: linear-gradient(135deg, #2563eb, #7c3aed);
+}
+.perfil-nome { max-width: 9rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.etiqueta { font-size: 0.72rem; color: var(--texto-suave); background: var(--destaque-suave); border-radius: 99px; padding: 0 0.5rem; }
+.menu-perfil {
+  position: absolute; z-index: 20; right: 0; top: calc(100% + 6px); min-width: 180px; padding: 0.35rem; display: grid;
+  background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio); box-shadow: var(--sombra);
+}
+.menu-perfil button { font: inherit; text-align: left; color: var(--texto); background: none; border: 0; border-radius: 6px; padding: 0.5rem 0.75rem; cursor: pointer; }
+.menu-perfil button:hover { background: var(--destaque-suave); }
+.dialogo-perfil { width: min(360px, 92vw); padding: 1.5rem; }
+.dialogo-perfil dl { margin: 1rem 0; }
+.dialogo-perfil dt { font-size: 0.85rem; color: var(--texto-suave); }
+.dialogo-perfil dd { margin-bottom: 0.6rem; overflow-wrap: anywhere; }
+
+.hero {
+  margin-top: 1.5rem; padding: 2rem 1.25rem; border-radius: 18px;
+  border: 1px solid var(--borda); background: linear-gradient(135deg, #e8f1fd, #efe9fd);
+}
+:root[data-tema="escuro"] .hero { background: linear-gradient(135deg, #111c3d, #24164a); }
+.hero h1 { font-size: clamp(1.4rem, 3vw, 2rem); }
+.hero p { margin-bottom: 1rem; }
+.hero .botao-principal { transition: transform 0.15s, box-shadow 0.15s; box-shadow: 0 4px 14px rgba(37, 99, 235, 0.3); }
+.hero .botao-principal:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(90, 100, 255, 0.45); }
+.hero-progresso { max-width: 320px; margin: 1.25rem auto 0; }
+.hero .progresso-geral { margin: 0; }
+
+.card { --cor: var(--destaque); border-radius: 14px; }
+.card.ativo, .card:hover { border-color: var(--cor); box-shadow: 0 6px 20px color-mix(in srgb, var(--cor) 22%, transparent); }
+.card-icone { font-size: 2.6rem; }
+.card-descricao { font-size: 0.93rem; color: var(--texto-suave); flex: 1; }
+.card .barra span { background: var(--cor); }
