@@ -1,0 +1,785 @@
+/* =========================================================
+   EducaMais - frontend
+   Os dados vêm da API. Esconder botões aqui é só conveniência:
+   quem decide o que cada usuário pode fazer é o SERVIDOR.
+   Todo texto entra na página com textContent (nunca innerHTML).
+   ========================================================= */
+"use strict";
+
+let usuario = null;          // { nome, role, podeEstudar }
+let materias = [];
+let materiaAtual = null;
+let topicoAtual = null;
+let dadosEstudo = null;      // conteúdo, status, nota e prints do tópico aberto
+let visita = 0;              // ignora respostas de uma tela que já foi fechada
+const NOMES_STATUS = { pendente: "Pendente", revisar: "Revisar", concluido: "Concluído" };
+
+/* ---------- API ---------- */
+async function api(caminho, { metodo = "GET", corpo, arquivo } = {}) {
+  const resposta = await fetch(`/api${caminho}`, {
+    method: metodo,
+    credentials: "same-origin",
+    headers: arquivo ? { "Content-Type": "application/octet-stream" }
+      : corpo ? { "Content-Type": "application/json" } : {},
+    body: arquivo || (corpo && JSON.stringify(corpo)),
+    keepalive: !arquivo && metodo !== "GET"
+  });
+  const dados = await resposta.json().catch(() => ({}));
+  if (!resposta.ok) {
+    if (resposta.status === 401 && caminho !== "/login") mostrarLogin();
+    throw new Error(dados.erro || "Não foi possível completar a ação.");
+  }
+  return dados;
+}
+
+/* Executa uma ação e mostra o erro no elemento indicado */
+async function tentar(aviso, acao) {
+  try {
+    $(aviso).textContent = "";
+    await acao();
+  } catch (erro) {
+    $(aviso).textContent = erro.message;
+  }
+}
+
+/* ---------- Apoio ---------- */
+const $ = (seletor) => document.querySelector(seletor);
+
+/* Cria um elemento. Usa textContent, então o texto nunca vira HTML. */
+function criar(tag, classe, texto) {
+  const elemento = document.createElement(tag);
+  if (classe) elemento.className = classe;
+  if (texto !== undefined) elemento.textContent = texto;
+  return elemento;
+}
+
+function criarBotao(texto, classe, aoClicar) {
+  const botao = criar("button", classe, texto);
+  botao.type = "button";
+  botao.addEventListener("click", aoClicar);
+  return botao;
+}
+
+const rota = (materia, topico) => `#/${materia.slug}${topico ? `/${topico.slug}` : ""}`;
+const concluidos = (topicos) => topicos.filter((t) => t.status === "concluido").length;
+const porcentagem = (parte, total) => (total ? Math.round((parte / total) * 100) : 0);
+const normalizar = (texto) => texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const paraSlug = (texto) => normalizar(texto).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 80);
+const ehMaster = () => usuario?.role === "master";
+
+async function carregarCatalogo() {
+  const c = await api("/catalogo");
+  const status = new Map(c.progresso.map((p) => [p.topico_id, p.status]));
+  const topicos = c.topicos.map((t) => ({ ...t, resumo: t.resumo || "", status: status.get(t.id) || "pendente" }));
+  materias = c.materias.map((m) => ({
+    ...m,
+    topicos: topicos.filter((t) => t.materia_id === m.id),
+    categorias: c.categorias.filter((x) => x.materia_id === m.id)
+      .map((x) => ({ ...x, topicos: topicos.filter((t) => t.categoria_id === x.id) }))
+  }));
+}
+
+/* ---------- Navegação ---------- */
+function mostrarTela(nome) {
+  ["login", "inicio", "materia", "topico", "painel"].forEach((tela) =>
+    $(`#tela-${tela}`).classList.toggle("oculta", tela !== nome));
+  window.scrollTo({ top: 0, behavior: "instant" });
+}
+
+function mostrarLogin() {
+  usuario = null;
+  materias = [];
+  limparTopico();
+  // Tira da página o que era do usuário anterior
+  ["#grade-materias", "#lista-topicos", "#painel-resumo", "#painel-macetes", "#lista-usuarios",
+    "#lista-auditoria", "#resultados-busca"].forEach((s) => $(s).replaceChildren());
+  $("#nota").value = $("#campo-busca").value = "";
+  document.querySelectorAll(".so-logado, #botao-painel").forEach((e) => (e.hidden = true));
+  mostrarTela("login");
+}
+
+async function entrar() {
+  usuario = await api("/eu");
+  await carregarCatalogo();
+  document.querySelectorAll(".so-logado").forEach((e) => (e.hidden = false));
+  $("#botao-painel").hidden = !ehMaster();
+  desenharRota();
+}
+
+function irPara(endereco) {
+  if (location.hash === endereco) desenharRota();
+  else location.hash = endereco;
+}
+
+function desenharRota() {
+  if (!usuario) return;
+  salvarNotaPendente();
+  limparTopico();
+  const [, idMateria, idTopico] = location.hash.split("/");
+  const materia = materias.find((m) => m.slug === idMateria);
+  const topico = materia?.topicos.find((t) => t.slug === idTopico);
+  materiaAtual = materia || null;
+
+  if (idMateria === "painel" && ehMaster()) abrirPainel();
+  else if (topico) abrirTopico(materia, topico);
+  else if (materia) abrirMateria(materia);
+  else {
+    desenharGrade();
+    mostrarTela("inicio");
+  }
+}
+
+/* ---------- Tela inicial ---------- */
+function desenharGrade() {
+  $("#grade-materias").replaceChildren(...materias.map((materia) => {
+    const total = materia.topicos.length;
+    const pct = porcentagem(concluidos(materia.topicos), total);
+    const card = criarBotao("", "card", () => irPara(rota(materia)));
+    const barra = criar("span", "barra");
+    const preenchimento = criar("span");
+    preenchimento.style.width = `${pct}%`;
+    barra.append(preenchimento);
+    card.append(
+      criar("span", "card-icone", materia.icone),
+      criar("span", "card-nome", materia.nome),
+      criar("span", "card-info", usuario.podeEstudar ? `${total} tópicos · ${pct}% concluído` : `${total} tópicos`)
+    );
+    if (usuario.podeEstudar) card.append(barra);
+    return card;
+  }));
+  const todos = materias.flatMap((m) => m.topicos);
+  $("#progresso-geral").textContent = usuario.podeEstudar
+    ? `Você concluiu ${concluidos(todos)} de ${todos.length} tópicos.` : "";
+}
+
+/* ---------- Tela da matéria ---------- */
+function abrirMateria(materia) {
+  $("#titulo-materia").textContent = `${materia.icone} ${materia.nome}`;
+  $("#filtro-topicos").value = "";
+  $("#filtro-vazio").hidden = true;
+
+  const montar = (topico) => {
+    const linha = criarBotao("", "topico", () => irPara(rota(materia, topico)));
+    linha.id = `topico-${topico.slug}`;
+    linha.append(criar("span", "", topico.titulo));
+    if (usuario.podeEstudar) linha.append(criar("span", `selo ${topico.status}`, NOMES_STATUS[topico.status]));
+    return linha;
+  };
+
+  const blocos = materia.categorias.map((categoria, indice) => {
+    const secao = criar("details", "categoria");
+    secao.open = indice === 0;
+    const titulo = criar("summary", "", categoria.nome);
+    titulo.append(criar("small", "", usuario.podeEstudar
+      ? `${concluidos(categoria.topicos)}/${categoria.topicos.length}` : ""));
+    const lista = criar("div", "lista-topicos");
+    lista.append(...categoria.topicos.map(montar));
+    secao.append(titulo, lista);
+    return secao;
+  });
+  $("#lista-topicos").replaceChildren(
+    ...blocos, ...materia.topicos.filter((t) => !t.categoria_id).map(montar));
+
+  const feitos = concluidos(materia.topicos);
+  const total = materia.topicos.length;
+  $("#progresso-materia").textContent = usuario.podeEstudar ? `${feitos} de ${total} tópicos concluídos` : "";
+  $("#barra-materia").style.width = `${porcentagem(feitos, total)}%`;
+  mostrarTela("materia");
+  $("#titulo-materia").focus({ preventScroll: true });
+}
+
+/* Filtra os tópicos da matéria aberta, em todas as categorias */
+function filtrarTopicos() {
+  const termo = normalizar($("#filtro-topicos").value.trim());
+  let visiveis = 0;
+
+  materiaAtual.topicos.forEach((topico) => {
+    const combina = normalizar(`${topico.titulo} ${topico.resumo}`).includes(termo);
+    document.getElementById(`topico-${topico.slug}`).hidden = !combina;
+    if (combina) visiveis++;
+  });
+
+  document.querySelectorAll(".categoria").forEach((secao) => {
+    // Guarda como a seção estava antes do filtro, para restaurar depois
+    if (termo && !secao.dataset.antes) secao.dataset.antes = secao.open ? "aberta" : "fechada";
+    const temResultado = Boolean(secao.querySelector(".topico:not([hidden])"));
+    secao.hidden = !temResultado;
+    if (termo) {
+      secao.open = temResultado;
+    } else if (secao.dataset.antes) {
+      secao.open = secao.dataset.antes === "aberta";
+      delete secao.dataset.antes;
+    }
+  });
+
+  $("#filtro-vazio").hidden = visiveis > 0;
+}
+
+/* ---------- Tela do tópico ---------- */
+async function abrirTopico(materia, topico) {
+  topicoAtual = topico;
+  const minhaVisita = visita;
+  const estuda = usuario.podeEstudar;
+  const categoria = materia.categorias.find((c) => c.id === topico.categoria_id);
+
+  const link = criar("a", "", materia.nome);
+  link.href = rota(materia);
+  $("#breadcrumb").replaceChildren(...[link, categoria?.nome, topico.titulo].filter(Boolean).map((item) => {
+    const li = criar("li");
+    li.append(item);
+    return li;
+  }));
+  $("#titulo-topico").textContent = topico.titulo;
+
+  // Aluno sem liberação vê somente a videoaula
+  $("#aba-video").textContent = ehMaster() ? "📺 Videoaula (Anexar)" : "📺 Videoaula";
+  ["resumo", "macetes", "prints"].forEach((aba) => ($(`#aba-${aba}`).hidden = !estuda));
+  $(".status").hidden = $(".lateral").hidden = !estuda;
+  $(".colunas").classList.toggle("so-videos", !estuda);
+  $("#form-video").hidden = $("#form-editar").hidden = !ehMaster();
+  $("#editar-titulo").value = topico.titulo;
+  $("#editar-resumo").value = topico.resumo;
+  $("#nota").value = "";
+  $("#nota").disabled = true;
+  $("#aviso-salvo").textContent = "";
+  $("#painel-resumo").replaceChildren();
+  $("#painel-macetes").replaceChildren();
+  trocarAba(estuda ? "resumo" : "video");
+  mostrarTela("topico");
+  $("#titulo-topico").focus({ preventScroll: true });
+  desenharAulas();
+  if (!estuda) return;
+
+  await tentar("#aviso-salvo", async () => {
+    const dados = await api(`/topicos/${topico.id}/estudo`);
+    if (minhaVisita !== visita) return;
+    dadosEstudo = dados;
+    topico.status = dados.status;
+    $("#nota").value = dados.nota;
+    $("#nota").disabled = false;
+    $("#aviso-salvo").textContent = "✓ Salvo automaticamente";
+    atualizarStatus();
+    desenharResumo(topico);
+    desenharMacetes();
+    desenharPrints();
+  });
+}
+
+function limparTopico() {
+  visita++;
+  $("#player").replaceChildren();
+  $("#galeria").replaceChildren();
+  $("#lista-aulas").replaceChildren();
+  $("#aviso-video").textContent = $("#aviso-print").textContent = "";
+  topicoAtual = dadosEstudo = null;
+}
+
+async function definirStatus(status) {
+  const topico = topicoAtual;
+  await tentar("#aviso-salvo", async () => {
+    await api(`/topicos/${topico.id}/status`, { metodo: "PUT", corpo: { status } });
+    topico.status = status;
+    if (topico === topicoAtual) atualizarStatus();
+  });
+}
+
+function atualizarStatus() {
+  const atual = topicoAtual.status;
+  document.querySelectorAll("[data-status]").forEach((b) =>
+    b.setAttribute("aria-pressed", String(b.dataset.status === atual)));
+  const botao = $("#botao-concluir");
+  botao.setAttribute("aria-pressed", String(atual === "concluido"));
+  botao.textContent = atual === "concluido" ? "✓ Concluído" : "Marcar como Concluído";
+}
+
+/* Bloco de notas: salva 0,6 s depois da última tecla (ou ao sair da tela) */
+let notaPendente = null;
+function agendarNota() {
+  clearTimeout(notaPendente?.relogio);
+  $("#aviso-salvo").textContent = "Salvando...";
+  notaPendente = { id: topicoAtual.id, nota: $("#nota").value, relogio: setTimeout(salvarNotaPendente, 600) };
+}
+function salvarNotaPendente() {
+  if (!notaPendente) return Promise.resolve();
+  const { id, nota, relogio } = notaPendente;
+  clearTimeout(relogio);
+  notaPendente = null;
+  return tentar("#aviso-salvo", async () => {
+    await api(`/topicos/${id}/nota`, { metodo: "PUT", corpo: { nota } });
+    $("#aviso-salvo").textContent = "✓ Salvo automaticamente";
+  });
+}
+
+const ACOES_ABA = {
+  resumo: "⤓ Baixar PDF",
+  macetes: "🖨 Imprimir Macetes",
+  prints: "⤓ Baixar Todos os Esquemas",
+  video: "🖨 Imprimir anotações"
+};
+let abaAtual = "resumo";
+
+function acaoLateral() {
+  if (abaAtual !== "prints") return window.print();
+  const links = document.querySelectorAll("#galeria a[download]");
+  if (!links.length) $("#aviso-print").textContent = "Nenhum esquema para baixar ainda.";
+  links.forEach((link) => link.click());
+}
+
+function trocarAba(nome) {
+  abaAtual = nome;
+  $("#botao-imprimir").textContent = ACOES_ABA[nome];
+  document.querySelectorAll("[data-aba]").forEach((aba) => {
+    const ativa = aba.dataset.aba === nome;
+    aba.setAttribute("aria-selected", String(ativa));
+    aba.tabIndex = ativa ? 0 : -1;
+    $(`#painel-${aba.dataset.aba}`).hidden = !ativa;
+  });
+}
+
+/* Blocos reutilizados pelas abas */
+function criarCaixa(titulo, classe = "caixa") {
+  const caixa = criar("article", classe);
+  caixa.append(criar("h3", "", titulo));
+  return caixa;
+}
+
+function criarLista(tag, itens, classe) {
+  const lista = criar(tag, classe);
+  lista.append(...itens.map((item) => criar("li", "", item)));
+  return lista;
+}
+
+/* Aba 1: Resumo Completo (textos vindos do banco) */
+function desenharResumo(topico) {
+  const conteudo = dadosEstudo.conteudo;
+  if (!conteudo) {
+    const caixa = criarCaixa("Conceito direto");
+    caixa.append(
+      criar("p", "", topico.resumo),
+      criar("p", "texto-suave", "Resumo completo em construção. Use o bloco de notas para complementar.")
+    );
+    $("#painel-resumo").replaceChildren(caixa);
+    return;
+  }
+
+  const blocos = conteudo.blocos.map((bloco) => {
+    const caixa = criarCaixa(bloco.titulo);
+    caixa.append(criar("p", "", bloco.texto));
+    if (bloco.prova) {
+      const prova = criar("p", "na-prova");
+      prova.append(criar("strong", "", "Como aparece na prova: "), bloco.prova);
+      caixa.append(prova);
+    }
+    return caixa;
+  });
+  const atencao = criar("aside", "atencao");
+  atencao.append(criar("strong", "", "⚠️ Atenção para concursos: "), conteudo.atencao);
+  $("#painel-resumo").replaceChildren(...blocos, atencao);
+}
+
+/* Aba 2: Macetes & Pegadinhas */
+function desenharMacetes() {
+  const macetes = dadosEstudo.conteudo?.macetes;
+  if (!macetes) {
+    $("#painel-macetes").replaceChildren(
+      criar("p", "vazio-aba", "Os macetes deste tópico ainda serão adicionados."));
+    return;
+  }
+
+  const regra = criarCaixa("🔥 Regra de ouro");
+  const cabecalho = criar("div", "painel-topo");
+  cabecalho.append(criar("h3", "", "💡 Macetes & Pegadinhas para Concurso"));
+  const tabela = criar("table");
+  macetes.tabela.forEach((linha, i) => {
+    const tr = criar("tr");
+    tr.append(...linha.map((celula) => criar(i === 0 ? "th" : "td", "", celula)));
+    tabela.append(tr);
+  });
+  regra.append(tabela);
+
+  const erros = criarCaixa("⚠️ Erros clássicos de prova");
+  const cards = criar("div", "erros");
+  macetes.erros.forEach(([nome, texto]) => {
+    const card = criar("div", "erro");
+    card.append(criar("strong", "", nome), criar("p", "", texto));
+    cards.append(card);
+  });
+  erros.append(cards);
+
+  const tecnica = criarCaixa("📝 Técnica de eliminação");
+  tecnica.append(criarLista("ol", macetes.eliminacao));
+
+  $("#painel-macetes").replaceChildren(cabecalho, regra, erros, tecnica);
+}
+
+/* Aba 3: Prints & Esquemas */
+const TIPOS_IMAGEM = ["image/png", "image/jpeg", "image/webp", "image/gif"];
+
+async function desenharPrints() {
+  $("#galeria").replaceChildren(...dadosEstudo.prints.map((item) => {
+    const url = `/api/prints/${item.id}`;
+    const figura = criar("figure", "print");
+    const imagem = criar("img");
+    imagem.src = url;
+    imagem.alt = item.nome;
+    const ampliar = criarBotao("", "print-imagem", () => abrirTelaCheia(url, item.nome));
+    ampliar.setAttribute("aria-label", `Ver ${item.nome} em tela cheia`);
+    ampliar.append(imagem);
+    const baixar = criar("a", "botao", "Baixar");
+    baixar.href = url;
+    baixar.download = item.nome;
+    const acoes = criar("div", "acoes");
+    acoes.append(
+      criarBotao("Tela cheia", "botao", () => abrirTelaCheia(url, item.nome)),
+      baixar,
+      criarBotao("Remover", "botao perigo", () => {
+        if (!confirm(`Remover "${item.nome}"?`)) return;
+        tentar("#aviso-print", async () => {
+          await api(`/prints/${item.id}`, { metodo: "DELETE" });
+          await recarregarPrints();
+        });
+      })
+    );
+    figura.append(ampliar, criar("figcaption", "", item.nome), acoes);
+    return figura;
+  }), criarBotao("+ Enviar nova imagem ou print de anotação (PNG, JPG)", "novo-print",
+    () => $("#campo-print").click()));
+}
+
+async function recarregarPrints() {
+  const minhaVisita = visita;
+  const dados = await api(`/topicos/${topicoAtual.id}/estudo`);
+  if (minhaVisita !== visita) return;
+  dadosEstudo.prints = dados.prints;
+  desenharPrints();
+}
+
+function abrirTelaCheia(url, nome) {
+  $("#imagem-cheia").src = url;
+  $("#imagem-cheia").alt = nome;
+  $("#tela-cheia").showModal();
+}
+
+async function anexarPrints(campo) {
+  const topico = topicoAtual;
+  const minhaVisita = visita;
+  const arquivos = [...campo.files];
+  campo.value = "";
+  await tentar("#aviso-print", async () => {
+    for (const arquivo of arquivos) {
+      if (!TIPOS_IMAGEM.includes(arquivo.type) || arquivo.size > 5 * 1024 * 1024) {
+        throw new Error(`Não foi possível anexar ${arquivo.name}: use imagem de até 5 MB.`);
+      }
+      const nome = encodeURIComponent(arquivo.name.slice(0, 160));
+      await api(`/topicos/${topico.id}/prints?nome=${nome}`, { metodo: "POST", arquivo });
+    }
+  });
+  // Mantém a mensagem de erro, se houver, e atualiza a galeria
+  if (minhaVisita === visita) await recarregarPrints().catch(() => {});
+}
+
+/* Aba 4: Videoaula */
+/* Converte um link em endereço de player. Só aceita YouTube, Vimeo e Drive. */
+function linkParaPlayer(texto) {
+  let url;
+  try { url = new URL(texto); } catch { return null; }
+  if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+
+  const site = url.hostname.replace(/^(www|m)\./, "");
+  const partes = url.pathname.split("/").filter(Boolean);
+  const valido = (id) => /^[\w-]+$/.test(id || "");
+
+  if (site === "youtu.be" || site === "youtube.com") {
+    const id = site === "youtu.be" ? partes[0]
+      : ["shorts", "embed", "live"].includes(partes[0]) ? partes[1]
+      : url.searchParams.get("v");
+    return valido(id) ? { origem: "YouTube", src: `https://www.youtube-nocookie.com/embed/${id}` } : null;
+  }
+  if (site === "vimeo.com" || site === "player.vimeo.com") {
+    const i = partes.findIndex((p) => /^\d+$/.test(p));
+    if (i < 0) return null;
+    // Vídeos não listados têm um código extra depois do número
+    const codigo = url.searchParams.get("h") || partes[i + 1];
+    return { origem: "Vimeo", src: `https://player.vimeo.com/video/${partes[i]}${valido(codigo) ? `?h=${codigo}` : ""}` };
+  }
+  if (site === "drive.google.com") {
+    const id = partes[0] === "file" && partes[1] === "d" ? partes[2] : url.searchParams.get("id");
+    return valido(id) ? { origem: "Drive", src: `https://drive.google.com/file/d/${id}/preview` } : null;
+  }
+  return null;
+}
+
+function tocar(aula, linha) {
+  const dados = linkParaPlayer(aula.url_video);
+  if (!dados) return;
+  const player = criar("iframe");
+  player.src = dados.src;
+  player.title = aula.titulo;
+  player.allow = "fullscreen; encrypted-media; picture-in-picture";
+  player.referrerPolicy = "strict-origin-when-cross-origin";
+  $("#player").replaceChildren(player, criar("p", "texto-suave", `Assistindo: ${aula.titulo}`));
+  document.querySelectorAll(".aula").forEach((a) => {
+    a.classList.toggle("ativa", a === linha);
+    a.querySelector(".estado").textContent = a === linha ? "Assistindo" : "Assistir";
+  });
+}
+
+async function desenharAulas() {
+  const topico = topicoAtual;
+  const minhaVisita = visita;
+  await tentar("#aviso-video", async () => {
+    const aulas = await api(`/topicos/${topico.id}/videoaulas`);
+    if (minhaVisita !== visita) return;
+    $("#player").replaceChildren(criar("p", "vazio-aba",
+      aulas.length ? "" : "Nenhuma aula anexada a este tópico ainda."));
+    const linhas = aulas.map((aula) => {
+      const linha = criar("li", "aula");
+      linha.append(
+        criarBotao(`▶ ${aula.titulo} · ${linkParaPlayer(aula.url_video)?.origem}`, "aula-titulo", () => tocar(aula, linha)),
+        criarBotao("Assistir", "botao estado", () => tocar(aula, linha))
+      );
+      if (ehMaster()) {
+        linha.append(criarBotao("Remover", "botao perigo", () => {
+          if (!confirm(`Remover "${aula.titulo}"?`)) return;
+          tentar("#aviso-video", async () => {
+            await api(`/videoaulas/${aula.id}`, { metodo: "DELETE" });
+            desenharAulas();
+          });
+        }));
+      }
+      return linha;
+    });
+    $("#lista-aulas").replaceChildren(...linhas);
+    if (aulas.length) tocar(aulas[0], linhas[0]);
+  });
+}
+
+/* ---------- Painel do master ---------- */
+async function abrirPainel() {
+  mostrarTela("painel");
+  await tentar("#aviso-painel", desenharPainel);
+}
+
+async function desenharPainel() {
+  const [usuarios, config, logs] = await Promise.all(
+    ["usuarios", "configuracoes", "auditoria"].map((r) => api(`/admin/${r}`)));
+  $("#liberar-alunos").checked = config.aluno_resumos;
+
+  const cabecalho = criar("tr");
+  cabecalho.append(...["Nome", "E-mail", "Nível", "Situação"].map((t) => criar("th", "", t)));
+  $("#lista-usuarios").replaceChildren(cabecalho, ...usuarios.map((u) => {
+    const proprio = u.id === usuario.id;
+    const nivel = criar("select");
+    nivel.append(new Option("aluno", "aluno"), new Option("master", "master"));
+    nivel.value = u.role;
+    nivel.disabled = proprio;
+    nivel.addEventListener("change", () => alterarUsuario(u, { role: nivel.value }));
+    const situacao = criarBotao(u.ativo ? "Desativar" : "Ativar", "botao",
+      () => alterarUsuario(u, { ativo: !u.ativo }));
+    situacao.disabled = proprio;
+
+    const tr = criar("tr");
+    [u.nome, u.email, nivel, situacao].forEach((valor) => {
+      const td = criar("td");
+      td.append(valor);
+      tr.append(td);
+    });
+    return tr;
+  }));
+
+  $("#lista-auditoria").replaceChildren(...logs.map((l) => criar("li", "",
+    `${new Date(l.criado_em).toLocaleString("pt-BR")} · ${l.nome} · ${l.acao}: ${l.detalhe}`)));
+  preencherSelects();
+}
+
+function alterarUsuario(u, mudanca) {
+  const confirmado = confirm(`Alterar o acesso de ${u.email}?`);
+  tentar("#aviso-painel", async () => {
+    try {
+      if (confirmado) await api(`/admin/usuarios/${u.id}`, { metodo: "PATCH", corpo: mudanca });
+    } finally {
+      await desenharPainel();
+    }
+  });
+}
+
+function preencherSelects() {
+  ["#form-categoria", "#form-topico"].forEach((form) => {
+    const select = $(`${form} [name=materia_id]`);
+    const antes = select.value;
+    select.replaceChildren(...materias.map((m) => new Option(m.nome, m.id)));
+    if (antes) select.value = antes;
+  });
+  preencherCategorias();
+}
+
+function preencherCategorias() {
+  const materia = materias.find((m) => m.id === Number($("#form-topico [name=materia_id]").value));
+  $("#form-topico [name=categoria_id]").replaceChildren(
+    new Option("Sem categoria", ""), ...(materia?.categorias || []).map((c) => new Option(c.nome, c.id)));
+}
+
+/* Liga um formulário do painel a uma rota de criação */
+function formularioDoPainel(seletor, caminho, preparar) {
+  $(seletor).addEventListener("submit", (e) => {
+    e.preventDefault();
+    const form = e.target;
+    tentar("#aviso-painel", async () => {
+      await api(caminho, { metodo: "POST", corpo: preparar(Object.fromEntries(new FormData(form))) });
+      form.reset();
+      await carregarCatalogo();
+      await desenharPainel();
+    });
+  });
+}
+
+/* ---------- Busca ---------- */
+function buscar() {
+  const lista = $("#resultados-busca");
+  const termo = normalizar($("#campo-busca").value.trim());
+  lista.replaceChildren();
+  lista.hidden = !termo;
+  if (!termo) return;
+
+  const achados = materias
+    .flatMap((materia) => materia.topicos.map((topico) => ({ materia, topico })))
+    .filter(({ materia, topico }) =>
+      normalizar(`${materia.nome} ${topico.titulo} ${topico.resumo}`).includes(termo))
+    // Quem tem o termo no título aparece primeiro
+    .sort((a, b) =>
+      normalizar(b.topico.titulo).includes(termo) - normalizar(a.topico.titulo).includes(termo));
+
+  achados.forEach(({ materia, topico }) => {
+    const botao = criarBotao(topico.titulo, "", () => {
+      $("#campo-busca").value = "";
+      lista.hidden = true;
+      irPara(rota(materia, topico));
+    });
+    botao.append(criar("small", "", materia.nome));
+    const item = criar("li");
+    item.append(botao);
+    lista.append(item);
+  });
+
+  if (!achados.length) lista.append(criar("li", "vazio", "Nenhum conteúdo encontrado."));
+}
+
+/* ---------- Tema (única preferência guardada no navegador) ---------- */
+function aplicarTema(tema) {
+  document.documentElement.dataset.tema = tema;
+  $("#botao-tema").textContent = tema === "escuro" ? "☀️" : "🌙";
+}
+
+function alternarTema() {
+  const tema = document.documentElement.dataset.tema === "escuro" ? "claro" : "escuro";
+  try { localStorage.setItem("educamais:tema", tema); } catch { /* sem armazenamento */ }
+  aplicarTema(tema);
+}
+
+/* ---------- Inicialização ---------- */
+function iniciar() {
+  // Sem escolha salva, usa o tema escuro
+  let tema;
+  try { tema = localStorage.getItem("educamais:tema"); } catch { /* sem armazenamento */ }
+  aplicarTema(tema || "escuro");
+
+  $("#botao-tema").addEventListener("click", alternarTema);
+  $("#logo").addEventListener("click", (e) => { e.preventDefault(); irPara("#/"); });
+  $("#comecar").addEventListener("click", (e) => { e.preventDefault(); $("#materias").scrollIntoView(); });
+  $("#botao-voltar").addEventListener("click", () => irPara("#/"));
+  $("#botao-voltar-topicos").addEventListener("click", () => irPara(rota(materiaAtual)));
+  $("#campo-busca").addEventListener("input", buscar);
+  $("#filtro-topicos").addEventListener("input", filtrarTopicos);
+
+  // Status, notas e impressão
+  document.querySelectorAll("[data-status]").forEach((b) =>
+    b.addEventListener("click", () => definirStatus(b.dataset.status)));
+  $("#botao-concluir").addEventListener("click", () =>
+    definirStatus(topicoAtual.status === "concluido" ? "pendente" : "concluido"));
+  $("#nota").addEventListener("input", agendarNota);
+  $("#botao-imprimir").addEventListener("click", acaoLateral);
+  window.addEventListener("beforeprint", () => { $("#nota-impressa").textContent = $("#nota").value; });
+
+  // Abas: clique e setas do teclado
+  const abas = [...document.querySelectorAll("[data-aba]")];
+  abas.forEach((aba, i) => {
+    aba.addEventListener("click", () => trocarAba(aba.dataset.aba));
+    aba.addEventListener("keydown", (e) => {
+      const passo = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+      if (!passo) return;
+      const proxima = abas[(i + passo + abas.length) % abas.length];
+      trocarAba(proxima.dataset.aba);
+      proxima.focus();
+    });
+  });
+
+  // Anexos, videoaulas e edição
+  $("#campo-print").addEventListener("change", (e) => anexarPrints(e.target));
+  $("#form-video").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const form = e.target;
+    tentar("#aviso-video", async () => {
+      await api(`/topicos/${topicoAtual.id}/videoaulas`, {
+        metodo: "POST", corpo: { titulo: $("#nome-video").value, url_video: $("#link-video").value }
+      });
+      form.reset();
+      desenharAulas();
+    });
+  });
+  $("#form-editar").addEventListener("submit", (e) => {
+    e.preventDefault();
+    tentar("#aviso-video", async () => {
+      await api(`/topicos/${topicoAtual.id}`, {
+        metodo: "PUT", corpo: { titulo: $("#editar-titulo").value, resumo: $("#editar-resumo").value }
+      });
+      await carregarCatalogo();
+      desenharRota();
+    });
+  });
+
+  // Login, logout e painel
+  $("#form-login").addEventListener("submit", (e) => {
+    e.preventDefault();
+    tentar("#erro-login", async () => {
+      await api("/login", { metodo: "POST", corpo: { email: $("#login-email").value, senha: $("#login-senha").value } });
+      e.target.reset();
+      await entrar();
+    });
+  });
+  $("#botao-sair").addEventListener("click", async () => {
+    await salvarNotaPendente();
+    await api("/logout", { metodo: "POST" }).catch(() => {});
+    history.replaceState(null, "", "#/");
+    mostrarLogin();
+  });
+  window.addEventListener("pagehide", salvarNotaPendente);
+  $("#botao-painel").addEventListener("click", () => irPara("#/painel"));
+  $("#liberar-alunos").addEventListener("change", (e) => tentar("#aviso-painel", async () => {
+    await api("/admin/configuracoes", { metodo: "PUT", corpo: { aluno_resumos: e.target.checked } });
+    await desenharPainel();
+  }));
+  $("#form-topico [name=materia_id]").addEventListener("change", preencherCategorias);
+  formularioDoPainel("#form-usuario", "/admin/usuarios", (d) => d);
+  formularioDoPainel("#form-materia", "/materias", (d) => ({ ...d, slug: paraSlug(d.nome) }));
+  formularioDoPainel("#form-categoria", "/categorias", (d) => ({ ...d, materia_id: Number(d.materia_id) }));
+  formularioDoPainel("#form-topico", "/topicos", (d) => ({
+    ...d, materia_id: Number(d.materia_id), categoria_id: d.categoria_id ? Number(d.categoria_id) : null,
+    slug: paraSlug(d.titulo)
+  }));
+
+  $("#fechar-tela-cheia").addEventListener("click", () => $("#tela-cheia").close());
+
+  // Fecha os resultados da busca com Esc ou clique fora
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") $("#resultados-busca").hidden = true;
+  });
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest(".busca")) $("#resultados-busca").hidden = true;
+  });
+
+  window.addEventListener("hashchange", desenharRota);
+  mostrarLogin();
+  entrar().catch(() => mostrarLogin()); // já existe sessão?
+}
+
+iniciar();
