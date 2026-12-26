@@ -5,9 +5,10 @@ Site de apoio aos estudos em HTML, CSS e JavaScript puro. Abra o `index.html` no
 ## Arquivos
 - `index.html`: estrutura da página
 - `style.css`: cores, layout e responsividade
-- `script.js`: dados das matérias, progresso, busca e tema
+- `script.js`: matérias, telas, progresso, anexos, busca e tema
+- `conteudos.js`: resumos completos e macetes por tópico
 
-O progresso e as anotações ficam no `localStorage`, ou seja, apenas no navegador usado.
+Progresso, anotações e links ficam no `localStorage`; imagens e vídeos enviados ficam no IndexedDB. Tudo apenas no navegador usado.
 
 ## Próximas etapas
 1. Mais conteúdos e exercícios

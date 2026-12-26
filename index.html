@@ -12,7 +12,7 @@
   <!-- 1. CABEÇALHO: logo, busca e botão de tema -->
   <header class="navbar">
     <div class="container navbar-conteudo">
-      <a href="#tela-inicio" class="logo" id="logo">📚 Educa<span>Mais</span></a>
+      <a href="#/" class="logo" id="logo">📚 Educa<span>Mais</span></a>
 
       <div class="busca">
         <input type="search" id="campo-busca" placeholder="Buscar conteúdos..."
@@ -34,7 +34,7 @@
       <div class="container">
         <h1>Estude um pouco hoje, avance muito amanhã.</h1>
         <p>Escolha uma matéria, leia os resumos, anote do seu jeito e acompanhe seu progresso.</p>
-        <a href="#materias" class="botao botao-principal">Começar a estudar</a>
+        <a href="#materias" id="comecar" class="botao botao-principal">Começar a estudar</a>
         <p id="progresso-geral" class="progresso-geral" aria-live="polite"></p>
       </div>
     </section>
@@ -62,6 +62,82 @@
         <div id="lista-topicos" class="lista-topicos"></div>
       </section>
     </div>
+
+    <!-- TELA DO TÓPICO -->
+    <div id="tela-topico" class="oculta">
+      <section class="secao container">
+        <div class="topo-topico">
+          <button type="button" id="botao-voltar-topicos" class="botao">← Voltar aos tópicos</button>
+          <nav aria-label="Você está em"><ol id="breadcrumb" class="breadcrumb"></ol></nav>
+        </div>
+
+        <div class="area-cabecalho">
+          <h2 id="titulo-topico" tabindex="-1"></h2>
+          <div class="status" role="group" aria-label="Status do tópico">
+            <button type="button" data-status="pendente">Pendente</button>
+            <button type="button" data-status="revisar">Revisar</button>
+            <button type="button" data-status="concluido">Concluído</button>
+          </div>
+        </div>
+
+        <div class="colunas">
+          <!-- Coluna principal: 4 abas -->
+          <div class="principal">
+            <div class="abas" role="tablist">
+              <button type="button" role="tab" id="aba-resumo" data-aba="resumo" aria-controls="painel-resumo">📖 Resumo Completo</button>
+              <button type="button" role="tab" id="aba-macetes" data-aba="macetes" aria-controls="painel-macetes">💡 Macetes &amp; Pegadinhas</button>
+              <button type="button" role="tab" id="aba-prints" data-aba="prints" aria-controls="painel-prints">📸 Prints &amp; Esquemas</button>
+              <button type="button" role="tab" id="aba-video" data-aba="video" aria-controls="painel-video">📺 Videoaula (Anexar)</button>
+            </div>
+
+            <div id="painel-resumo" class="painel" role="tabpanel" aria-labelledby="aba-resumo"></div>
+            <div id="painel-macetes" class="painel" role="tabpanel" aria-labelledby="aba-macetes"></div>
+
+            <div id="painel-prints" class="painel" role="tabpanel" aria-labelledby="aba-prints">
+              <label class="botao envio">+ Adicionar Print / Esquema
+                <input type="file" id="campo-print" accept="image/png,image/jpeg,image/webp,image/gif" multiple>
+              </label>
+              <p class="texto-suave">PNG, JPG, WEBP ou GIF de até 10 MB. Ficam salvos só neste navegador.</p>
+              <p id="aviso-print" class="aviso" role="status"></p>
+              <div id="galeria" class="galeria"></div>
+            </div>
+
+            <div id="painel-video" class="painel" role="tabpanel" aria-labelledby="aba-video">
+              <div id="player" class="player"></div>
+              <form id="form-video" class="caixa">
+                <h3>Anexar nova videoaula</h3>
+                <input type="text" id="nome-video" class="campo" placeholder="Nome da aula (opcional)" aria-label="Nome da aula">
+                <input type="url" id="link-video" class="campo" placeholder="Cole o link do YouTube, Vimeo ou Drive" aria-label="Link da aula" required>
+                <div class="acoes">
+                  <button type="submit" class="botao botao-principal">Anexar vídeo</button>
+                  <label class="botao envio">Enviar arquivo (.mp4, .webm)
+                    <input type="file" id="campo-video" accept="video/mp4,video/webm">
+                  </label>
+                </div>
+                <p id="aviso-video" class="aviso" role="status"></p>
+              </form>
+              <ul id="lista-aulas" class="lista-aulas"></ul>
+            </div>
+          </div>
+
+          <!-- Barra lateral -->
+          <aside class="lateral caixa">
+            <h3><label for="nota">Meu Bloco de Notas / Resumo Rápido</label></h3>
+            <textarea id="nota" class="campo" placeholder="Escreva com suas palavras o que aprendeu..."></textarea>
+            <div id="nota-impressa" class="so-impressao"></div>
+            <p id="aviso-salvo" class="salvo" role="status"></p>
+            <button type="button" id="botao-concluir" class="botao">Marcar como Concluído</button>
+            <button type="button" id="botao-imprimir" class="botao">Imprimir / salvar PDF</button>
+          </aside>
+        </div>
+      </section>
+    </div>
+
+    <!-- Visualização de imagem em tela cheia -->
+    <dialog id="tela-cheia" class="tela-cheia">
+      <button type="button" id="fechar-tela-cheia" class="botao">✕ Fechar</button>
+      <img id="imagem-cheia" alt="">
+    </dialog>
   </main>
 
   <!-- 5. RODAPÉ -->
@@ -69,6 +145,7 @@
     <p>EducaMais · Versão inicial (MVP). Seu progresso fica salvo apenas neste navegador.</p>
   </footer>
 
+  <script src="conteudos.js"></script>
   <script src="script.js"></script>
 </body>
 </html>
