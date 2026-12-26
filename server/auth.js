@@ -58,21 +58,9 @@ function exigirMaster(req, res, next) {
   next(req.usuario.role === "master" ? undefined : erroHttp(403, "Acesso restrito ao master."));
 }
 
-/* Master sempre pode estudar; aluno só se o master liberar */
-async function podeEstudar(usuario) {
-  if (usuario.role === "master") return true;
-  const [linhas] = await db.execute("SELECT valor FROM configuracoes WHERE chave = ?", ["aluno_resumos"]);
-  return linhas[0]?.valor === "1";
-}
-
-const exigirEstudo = rota(async (req, res, next) => {
-  if (!(await podeEstudar(req.usuario))) throw erroHttp(403, "Recurso não liberado para alunos.");
-  next();
-});
-
 /* Registro das ações do master */
 const auditar = (usuarioId, acao, detalhe) =>
   db.execute("INSERT INTO auditoria (usuario_id, acao, detalhe) VALUES (?, ?, ?)",
     [usuarioId, acao, String(detalhe).slice(0, 500)]);
 
-module.exports = { criarSessao, apagarSessao, encerrarSessao, exigirLogin, exigirMaster, exigirEstudo, podeEstudar, auditar };
+module.exports = { criarSessao, apagarSessao, encerrarSessao, exigirLogin, exigirMaster, auditar };

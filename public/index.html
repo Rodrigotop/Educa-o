@@ -194,9 +194,6 @@
         <h2>Painel do master</h2>
         <p id="aviso-painel" class="aviso" role="status"></p>
 
-        <label class="caixa opcao"><input type="checkbox" id="liberar-alunos">
-          Liberar resumo, macetes, prints e bloco de notas para alunos</label>
-
         <div class="caixa rolagem">
           <h3>Usuários</h3>
           <table class="tabela-usuarios"><tbody id="lista-usuarios"></tbody></table>
@@ -241,15 +238,37 @@
       </section>
     </div>
 
-    <dialog id="tela-perfil" class="tela-cheia dialogo-perfil" aria-labelledby="titulo-perfil">
-      <h2 id="titulo-perfil">Meu Perfil</h2>
-      <dl>
-        <dt>Nome</dt><dd id="dados-nome"></dd>
-        <dt>E-mail</dt><dd id="dados-email"></dd>
-        <dt>Acesso</dt><dd id="dados-role"></dd>
-      </dl>
-      <form method="dialog"><button class="botao">Fechar</button></form>
-    </dialog>
+    <!-- PERFIL -->
+    <div id="tela-perfil" class="oculta">
+      <section class="secao container">
+        <button type="button" id="botao-voltar-perfil" class="botao">← Voltar às matérias</button>
+        <div class="perfil-capa">
+          <span id="dados-avatar" class="avatar avatar-grande" aria-hidden="true"></span>
+          <div>
+            <h2 id="dados-nome" tabindex="-1"></h2>
+            <p id="dados-email" class="texto-suave"></p>
+            <span id="dados-role" class="etiqueta"></span>
+          </div>
+        </div>
+        <div id="perfil-numeros" class="numeros"></div>
+        <div class="perfil-colunas">
+          <div class="caixa">
+            <h3>Progresso por matéria</h3>
+            <div id="perfil-materias"></div>
+          </div>
+          <div class="perfil-listas">
+            <div class="caixa">
+              <h3>🟡 Para revisar</h3>
+              <ul id="perfil-revisar" class="perfil-topicos"></ul>
+            </div>
+            <div class="caixa">
+              <h3>▶ Próximos assuntos</h3>
+              <ul id="perfil-proximos" class="perfil-topicos"></ul>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
 
     <!-- Visualização de imagem em tela cheia -->
     <dialog id="tela-cheia" class="tela-cheia">

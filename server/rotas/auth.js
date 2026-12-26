@@ -54,7 +54,7 @@ router.post("/logout", rota(async (req, res) => {
 }));
 
 router.get("/eu", auth.exigirLogin, rota(async (req, res) => {
-  res.json({ ...req.usuario, podeEstudar: await auth.podeEstudar(req.usuario) });
+  res.json(req.usuario);
 }));
 
 module.exports = router;

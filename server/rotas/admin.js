@@ -38,20 +38,6 @@ router.patch("/usuarios/:id", rota(async (req, res) => {
   res.json({ ok: true });
 }));
 
-router.put("/configuracoes", rota(async (req, res) => {
-  const d = validar(z.object({ aluno_resumos: z.boolean() }).strict(), req.body);
-  await db.execute(
-    "INSERT INTO configuracoes (chave, valor) VALUES (?, ?) ON DUPLICATE KEY UPDATE valor = VALUES(valor)",
-    ["aluno_resumos", d.aluno_resumos ? "1" : "0"]);
-  await auditar(req.usuario.id, "configuracao", `aluno_resumos = ${d.aluno_resumos}`);
-  res.json({ ok: true });
-}));
-
-router.get("/configuracoes", rota(async (req, res) => {
-  const [l] = await db.execute("SELECT valor FROM configuracoes WHERE chave = ?", ["aluno_resumos"]);
-  res.json({ aluno_resumos: l[0]?.valor === "1" });
-}));
-
 router.get("/auditoria", rota(async (req, res) => {
   const [l] = await db.execute(
     `SELECT a.acao, a.detalhe, a.criado_em, u.nome FROM auditoria a
