@@ -395,7 +395,24 @@ function atualizarStatus() {
   botao.textContent = atual === "concluido" ? "✓ Concluído" : "Marcar como Concluído";
 }
 
+const ACOES_ABA = {
+  resumo: "⤓ Baixar PDF",
+  macetes: "🖨 Imprimir Macetes",
+  prints: "⤓ Baixar Todos os Esquemas",
+  video: "🖨 Imprimir anotações"
+};
+let abaAtual = "resumo";
+
+function acaoLateral() {
+  if (abaAtual !== "prints") return window.print();
+  const links = document.querySelectorAll("#galeria a[download]");
+  if (!links.length) $("#aviso-print").textContent = "Nenhum esquema para baixar ainda.";
+  links.forEach((link) => link.click());
+}
+
 function trocarAba(nome) {
+  abaAtual = nome;
+  $("#botao-imprimir").textContent = ACOES_ABA[nome];
   document.querySelectorAll("[data-aba]").forEach((aba) => {
     const ativa = aba.dataset.aba === nome;
     aba.setAttribute("aria-selected", String(ativa));
@@ -455,6 +472,8 @@ function desenharMacetes() {
   }
 
   const regra = criarCaixa("🔥 Regra de ouro");
+  const cabecalho = criar("div", "painel-topo");
+  cabecalho.append(criar("h3", "", "💡 Macetes & Pegadinhas para Concurso"));
   const tabela = criar("table");
   macetes.tabela.forEach((linha, i) => {
     const tr = criar("tr");
@@ -475,7 +494,7 @@ function desenharMacetes() {
   const tecnica = criarCaixa("📝 Técnica de eliminação");
   tecnica.append(criarLista("ol", macetes.eliminacao));
 
-  $("#painel-macetes").replaceChildren(regra, erros, tecnica);
+  $("#painel-macetes").replaceChildren(cabecalho, regra, erros, tecnica);
 }
 
 /* Aba 3: Prints & Esquemas */
@@ -526,7 +545,8 @@ async function desenharPrints() {
     );
     figura.append(ampliar, criar("figcaption", "", item.nome), acoes);
     return figura;
-  }));
+  }), criarBotao("+ Enviar nova imagem ou print de anotação (PNG, JPG)", "novo-print",
+    () => $("#campo-print").click()));
 }
 
 function abrirTelaCheia(url, nome) {
@@ -612,7 +632,10 @@ function tocar(aula, linha) {
     player.referrerPolicy = "strict-origin-when-cross-origin";
   }
   $("#player").replaceChildren(player, criar("p", "texto-suave", `Assistindo: ${aula.titulo}`));
-  document.querySelectorAll(".aula").forEach((a) => a.classList.toggle("ativa", a === linha));
+  document.querySelectorAll(".aula").forEach((a) => {
+    a.classList.toggle("ativa", a === linha);
+    a.querySelector(".estado").textContent = a === linha ? "Assistindo" : "Assistir";
+  });
 }
 
 async function desenharAulas() {
@@ -636,6 +659,7 @@ async function desenharAulas() {
     const linha = criar("li", "aula");
     linha.append(
       criarBotao(`▶ ${aula.titulo} · ${aula.origem}`, "aula-titulo", () => tocar(aula, linha)),
+      criarBotao("Assistir", "botao estado", () => tocar(aula, linha)),
       criarBotao("Remover", "botao perigo", async () => {
         if (!confirm(`Remover "${aula.titulo}"?`)) return;
         if (aula.arquivo) await anexos.remover(aula.id);
@@ -714,9 +738,8 @@ function alternarTema() {
 
 /* ---------- 10. INICIALIZAÇÃO ---------- */
 function iniciar() {
-  // Sem escolha salva, segue a preferência do aparelho
-  const prefereEscuro = window.matchMedia("(prefers-color-scheme: dark)").matches;
-  aplicarTema(estado.tema || (prefereEscuro ? "escuro" : "claro"));
+  // Sem escolha salva, usa o tema escuro
+  aplicarTema(estado.tema || "escuro");
 
   $("#botao-tema").addEventListener("click", alternarTema);
   $("#logo").addEventListener("click", (e) => { e.preventDefault(); irPara("#/"); });
@@ -737,7 +760,7 @@ function iniciar() {
       ? "✓ Salvo automaticamente"
       : "⚠️ Não foi possível salvar";
   });
-  $("#botao-imprimir").addEventListener("click", () => window.print());
+  $("#botao-imprimir").addEventListener("click", acaoLateral);
   window.addEventListener("beforeprint", () => { $("#nota-impressa").textContent = $("#nota").value; });
 
   // Abas: clique e setas do teclado

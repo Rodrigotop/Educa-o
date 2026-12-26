@@ -12,7 +12,7 @@
   <!-- 1. CABEÇALHO: logo, busca e botão de tema -->
   <header class="navbar">
     <div class="container navbar-conteudo">
-      <a href="#/" class="logo" id="logo">📚 Educa<span>Mais</span></a>
+      <a href="#/" class="logo" id="logo">📚 EducaMais</a>
 
       <div class="busca">
         <input type="search" id="campo-busca" placeholder="Buscar conteúdos..."
@@ -94,15 +94,19 @@
             <div id="painel-macetes" class="painel" role="tabpanel" aria-labelledby="aba-macetes"></div>
 
             <div id="painel-prints" class="painel" role="tabpanel" aria-labelledby="aba-prints">
-              <label class="botao envio">+ Adicionar Print / Esquema
-                <input type="file" id="campo-print" accept="image/png,image/jpeg,image/webp,image/gif" multiple>
-              </label>
+              <div class="painel-topo">
+                <h3>📸 Prints, Infográficos e Mapas Mentais</h3>
+                <label class="botao envio envio-tracejado">+ Adicionar Print / Esquema
+                  <input type="file" id="campo-print" accept="image/png,image/jpeg,image/webp,image/gif" multiple>
+                </label>
+              </div>
               <p class="texto-suave">PNG, JPG, WEBP ou GIF de até 10 MB. Ficam salvos só neste navegador.</p>
               <p id="aviso-print" class="aviso" role="status"></p>
               <div id="galeria" class="galeria"></div>
             </div>
 
             <div id="painel-video" class="painel" role="tabpanel" aria-labelledby="aba-video">
+              <div class="painel-topo"><h3>📺 Videoaula &amp; Aulas Gravadas</h3></div>
               <div id="player" class="player"></div>
               <form id="form-video" class="caixa">
                 <h3>Anexar nova videoaula</h3>
@@ -127,7 +131,7 @@
             <div id="nota-impressa" class="so-impressao"></div>
             <p id="aviso-salvo" class="salvo" role="status"></p>
             <button type="button" id="botao-concluir" class="botao">Marcar como Concluído</button>
-            <button type="button" id="botao-imprimir" class="botao">Imprimir / salvar PDF</button>
+            <button type="button" id="botao-imprimir" class="botao">⤓ Baixar PDF</button>
           </aside>
         </div>
       </section>
