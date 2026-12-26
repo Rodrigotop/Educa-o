@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Plataforma de apoio aos estudos com resumos, tópicos e acompanhamento de progresso.">
+  <title>EducaMais | Ajuda aos estudos</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- 1. CABEÇALHO: logo, busca e botão de tema -->
+  <header class="navbar">
+    <div class="container navbar-conteudo">
+      <a href="#inicio" class="logo">📚 Educa<span>Mais</span></a>
+
+      <div class="busca">
+        <input type="search" id="campo-busca" placeholder="Buscar conteúdos..."
+               aria-label="Buscar conteúdos" autocomplete="off">
+        <!-- Resultados preenchidos pelo script.js -->
+        <ul id="resultados-busca" class="resultados" hidden></ul>
+      </div>
+
+      <button type="button" id="botao-tema" class="botao-tema" aria-label="Alternar modo claro e escuro">🌙</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- 2. BANNER INICIAL (HERO) -->
+    <section id="inicio" class="hero">
+      <div class="container">
+        <h1>Estude um pouco hoje, avance muito amanhã.</h1>
+        <p>Escolha uma matéria, leia os resumos, anote do seu jeito e acompanhe seu progresso.</p>
+        <a href="#materias" class="botao botao-principal">Começar a estudar</a>
+        <p id="progresso-geral" class="progresso-geral" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <!-- 3. GRADE DE MATÉRIAS (cards criados pelo script.js) -->
+    <section id="materias" class="secao container">
+      <h2>Matérias</h2>
+      <div id="grade-materias" class="grade"></div>
+    </section>
+
+    <!-- 4. ÁREA DE ESTUDO (aparece ao escolher uma matéria) -->
+    <section id="area-estudo" class="secao container" hidden>
+      <div class="area-cabecalho">
+        <h2 id="titulo-materia" tabindex="-1"></h2>
+        <button type="button" id="botao-voltar" class="botao">← Voltar às matérias</button>
+      </div>
+      <p id="progresso-materia" class="texto-suave" aria-live="polite"></p>
+      <div id="lista-topicos" class="lista-topicos"></div>
+    </section>
+  </main>
+
+  <!-- 5. RODAPÉ -->
+  <footer class="rodape">
+    <p>EducaMais · Versão inicial (MVP). Seu progresso fica salvo apenas neste navegador.</p>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>

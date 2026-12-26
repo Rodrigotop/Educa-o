@@ -1,0 +1,258 @@
+/* =========================================================
+   1. CORES E VARIÁVEIS
+   Para mudar o visual do site, altere os valores abaixo.
+   ========================================================= */
+:root {
+  --fundo: #f5f7f6;
+  --superficie: #ffffff;
+  --texto: #25302d;
+  --texto-suave: #5d6b67;
+  --borda: #dde5e2;
+  --destaque: #3f7f6e;
+  --destaque-texto: #ffffff;
+  --destaque-suave: #e4f1ed;
+  --raio: 14px;
+  --sombra: 0 4px 16px rgba(30, 50, 45, 0.07);
+}
+
+/* Modo escuro: o script.js coloca data-tema="escuro" no <html> */
+:root[data-tema="escuro"] {
+  --fundo: #151b1a;
+  --superficie: #1e2625;
+  --texto: #e3ebe8;
+  --texto-suave: #9fb0ab;
+  --borda: #303b39;
+  --destaque: #7cc3ae;
+  --destaque-texto: #10201b;
+  --destaque-suave: #233732;
+  --sombra: 0 4px 16px rgba(0, 0, 0, 0.3);
+}
+
+/* =========================================================
+   2. BASE
+   ========================================================= */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--fundo);
+  color: var(--texto);
+  line-height: 1.6;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+main { flex: 1; }
+
+[hidden] { display: none !important; }
+
+.container { width: min(1080px, 100% - 2rem); margin-inline: auto; }
+
+.texto-suave { color: var(--texto-suave); }
+
+/* Deixa visível onde está o foco para quem usa teclado */
+:focus-visible { outline: 3px solid var(--destaque); outline-offset: 2px; }
+
+/* Compensa o cabeçalho fixo ao rolar até uma seção */
+section { scroll-margin-top: 140px; }
+
+/* =========================================================
+   3. CABEÇALHO E BUSCA
+   ========================================================= */
+.navbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--superficie);
+  border-bottom: 1px solid var(--borda);
+}
+
+.navbar-conteudo {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 0;
+}
+
+.logo { font-weight: 700; font-size: 1.25rem; color: var(--texto); text-decoration: none; }
+.logo span { color: var(--destaque); }
+
+.busca { position: relative; flex: 1; max-width: 420px; margin-left: auto; }
+
+.busca input,
+.topico textarea {
+  width: 100%;
+  font: inherit;
+  color: var(--texto);
+  background: var(--fundo);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  padding: 0.55rem 0.9rem;
+}
+
+.resultados {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  max-height: 320px;
+  overflow-y: auto;
+  list-style: none;
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  box-shadow: var(--sombra);
+}
+
+.resultados button {
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  color: var(--texto);
+  background: none;
+  border: 0;
+  padding: 0.6rem 0.9rem;
+  cursor: pointer;
+}
+
+.resultados button:hover { background: var(--destaque-suave); }
+.resultados small { display: block; color: var(--texto-suave); }
+.resultados .vazio { padding: 0.6rem 0.9rem; color: var(--texto-suave); }
+
+/* =========================================================
+   4. BOTÕES
+   ========================================================= */
+.botao,
+.botao-tema {
+  font: inherit;
+  color: var(--texto);
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  cursor: pointer;
+}
+
+.botao { display: inline-block; padding: 0.55rem 1.1rem; text-decoration: none; }
+.botao-tema { width: 42px; height: 42px; flex-shrink: 0; }
+
+.botao-principal,
+.botao[aria-pressed="true"] {
+  background: var(--destaque);
+  border-color: var(--destaque);
+  color: var(--destaque-texto);
+  font-weight: 600;
+}
+
+/* =========================================================
+   5. HERO
+   ========================================================= */
+.hero { text-align: center; padding: 3.5rem 0; background: var(--destaque-suave); }
+.hero h1 { font-size: clamp(1.6rem, 4vw, 2.4rem); line-height: 1.25; margin-bottom: 0.75rem; }
+.hero p { color: var(--texto-suave); margin-bottom: 1.5rem; }
+.hero .progresso-geral { margin: 1.25rem 0 0; font-size: 0.95rem; }
+
+/* =========================================================
+   6. GRADE DE MATÉRIAS
+   ========================================================= */
+.secao { padding: 2.5rem 0; }
+.secao h2 { margin-bottom: 1rem; }
+
+.grade {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+}
+
+.card {
+  font: inherit;
+  text-align: left;
+  color: var(--texto);
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  box-shadow: var(--sombra);
+  padding: 1.25rem;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  transition: transform 0.15s, border-color 0.15s;
+}
+
+.card:hover { transform: translateY(-3px); border-color: var(--destaque); }
+.card.ativo { border-color: var(--destaque); background: var(--destaque-suave); }
+.card-icone { font-size: 2rem; }
+.card-nome { font-weight: 700; font-size: 1.1rem; }
+.card-info { color: var(--texto-suave); font-size: 0.9rem; }
+
+.barra {
+  display: block;
+  height: 8px;
+  background: var(--borda);
+  border-radius: 99px;
+  overflow: hidden;
+  margin-top: 0.4rem;
+}
+
+.barra span {
+  display: block;
+  height: 100%;
+  background: var(--destaque);
+  transition: width 0.3s;
+}
+
+/* =========================================================
+   7. ÁREA DE ESTUDO
+   ========================================================= */
+.area-cabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.area-cabecalho h2 { margin: 0; }
+
+.lista-topicos { display: grid; gap: 0.75rem; margin-top: 1rem; }
+
+.topico {
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  scroll-margin-top: 140px;
+}
+
+.topico summary { cursor: pointer; padding: 1rem 1.25rem; font-weight: 600; }
+.topico.concluido summary::after { content: " ✅"; }
+.topico-corpo { padding: 0 1.25rem 1.25rem; display: grid; gap: 0.75rem; }
+.topico label { font-size: 0.9rem; color: var(--texto-suave); }
+.topico textarea { min-height: 90px; resize: vertical; }
+.topico .botao { justify-self: start; }
+
+/* =========================================================
+   8. RODAPÉ E CELULAR
+   ========================================================= */
+.rodape {
+  text-align: center;
+  padding: 1.5rem 1rem;
+  border-top: 1px solid var(--borda);
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+}
+
+@media (max-width: 600px) {
+  .navbar-conteudo { flex-wrap: wrap; }
+  .botao-tema { margin-left: auto; }
+  .busca { order: 3; flex-basis: 100%; max-width: none; }
+  .hero { padding: 2.5rem 0; }
+}
+
+/* Respeita quem prefere menos animações */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  * { transition: none !important; }
+}
