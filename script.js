@@ -20,10 +20,49 @@
 const materias = [
   {
     id: "portugues", nome: "Português", icone: "✍️",
-    topicos: [
-      { id: "regencia", titulo: "Regência Nominal e Verbal", resumo: "Estuda a relação entre um termo e seu complemento e qual preposição ele exige. Ex.: \"assistir ao filme\" (ver) e \"ter amor a alguém\"." },
-      { id: "crase", titulo: "Crase", resumo: "É a fusão da preposição \"a\" com o artigo \"a(s)\" ou com o \"a\" inicial de pronomes como \"aquele\". Ex.: \"Fui à escola\"." },
-      { id: "concordancia", titulo: "Concordância Verbal e Nominal", resumo: "O verbo concorda com o sujeito; artigos, adjetivos e numerais concordam com o substantivo." }
+    // Matérias com "categorias" agrupam os tópicos; as demais usam só "topicos"
+    categorias: [
+      { nome: "Compreensão, Interpretação e Linguagem", topicos: [
+        { id: "compreensao-interpretacao", titulo: "Compreensão vs. Interpretação de textos", resumo: "Compreensão recupera o que está escrito no texto. Interpretação tira conclusões (inferências) que o texto permite, mas não diz diretamente." },
+        { id: "tipologia", titulo: "Tipologia textual", resumo: "Os tipos são a forma de organização do texto: narrativo, descritivo, dissertativo (expositivo ou argumentativo) e injuntivo." },
+        { id: "generos", titulo: "Gêneros textuais", resumo: "São textos com função social reconhecível, como notícia, crônica, carta, receita e edital. Um gênero pode misturar vários tipos textuais." },
+        { id: "coesao-coerencia", titulo: "Coesão e Coerência textual", resumo: "Coesão é a ligação entre as partes do texto (pronomes, conjunções, sinônimos). Coerência é a lógica das ideias." },
+        { id: "funcoes-linguagem", titulo: "Funções da linguagem", resumo: "Referencial (informação), emotiva (emissor), conativa (receptor), fática (canal), metalinguística (código) e poética (mensagem)." },
+        { id: "variacao", titulo: "Variação linguística", resumo: "A língua varia conforme a região, a época, o grupo social e a situação de uso. A norma-padrão é uma das variedades." },
+        { id: "reescrita", titulo: "Reescrita de frases e manutenção de sentido", resumo: "Ao reescrever, confira se o sentido e a correção gramatical se mantêm: conectivos, ordem das palavras, pontuação e tempos verbais podem mudá-los." },
+      ] },
+      { nome: "Fonologia e Ortografia", topicos: [
+        { id: "encontros", titulo: "Encontros vocálicos, consonantais e dígrafos", resumo: "Vocálicos: ditongo, tritongo e hiato. Consonantal: consoantes juntas em que cada uma tem seu som (prato). Dígrafo: duas letras, um só som (chave, carro)." },
+        { id: "separacao-silabica", titulo: "Separação silábica", resumo: "Separam-se rr, ss, sc, sç, xc e os hiatos. Não se separam ch, lh, nh, ditongos e tritongos." },
+        { id: "acentuacao", titulo: "Acentuação gráfica", resumo: "Todas as proparoxítonas são acentuadas. Oxítonas terminadas em a, e, o (s), em e ens também. Paroxítonas levam acento, por exemplo, se terminadas em l, n, r, x, ps, i(s), u(s), ã, ão ou ditongo." },
+        { id: "ortografia", titulo: "Ortografia oficial (S/Z/X/CH, porquês, mal/mau, mas/mais)", resumo: "Por que (pergunta ou \"pelo qual\"), por quê (fim de frase), porque (explicação), porquê (substantivo). Mal se opõe a bem; mau, a bom. Mas indica oposição; mais, quantidade." },
+        { id: "hifen", titulo: "Emprego do hífen", resumo: "Com prefixos, usa-se hífen antes de h (anti-higiênico) e entre letras iguais (micro-ondas). Antes de r ou s após vogal, dobra-se a consoante (antirracismo). Há exceções, como co- e re- (coordenar, reeleger)." },
+      ] },
+      { nome: "Morfologia", topicos: [
+        { id: "formacao-palavras", titulo: "Estrutura e formação de palavras", resumo: "Elementos: radical, afixos, desinências e vogal temática. Processos principais: derivação e composição." },
+        { id: "substantivo", titulo: "Substantivo", resumo: "Nomeia seres, lugares, ações, sentimentos etc. Classifica-se em comum ou próprio, concreto ou abstrato, simples ou composto, primitivo ou derivado, além de coletivo." },
+        { id: "artigo-numeral", titulo: "Artigo e Numeral", resumo: "O artigo define (o, a) ou indefine (um, uma) o substantivo. O numeral indica quantidade, ordem, múltiplo ou fração." },
+        { id: "adjetivo", titulo: "Adjetivo", resumo: "Caracteriza o substantivo e concorda com ele. A locução adjetiva pode substituí-lo: amor de mãe = amor materno." },
+        { id: "pronome", titulo: "Pronome e colocação pronominal", resumo: "Próclise (antes do verbo): com palavras atrativas, como não, que e quando. Mesóclise (no meio): futuro do presente ou do pretérito sem atração. Ênclise (depois): regra em início de frase na norma-padrão." },
+        { id: "verbo", titulo: "Verbo (tempos, modos, vozes, conjugação)", resumo: "Modos: indicativo, subjuntivo e imperativo. Vozes: ativa, passiva e reflexiva. Conjugações: -ar, -er e -ir (pôr pertence à 2ª)." },
+        { id: "adverbio", titulo: "Advérbio", resumo: "Modifica verbo, adjetivo, outro advérbio ou a frase inteira, indicando tempo, lugar, modo, intensidade, negação etc." },
+        { id: "preposicao-conjuncao", titulo: "Preposição e Conjunção", resumo: "A preposição liga termos (de, em, para). A conjunção liga orações ou termos de mesma função e pode ser coordenativa ou subordinativa." },
+        { id: "interjeicao", titulo: "Interjeição", resumo: "Expressa emoção, apelo ou reação: Ah!, Ufa!, Psiu!" },
+      ] },
+      { nome: "Sintaxe", topicos: [
+        { id: "periodo-simples", titulo: "Período simples (termos da oração)", resumo: "Tem uma só oração. Analise sujeito, predicado, objetos, complemento nominal, agente da passiva, adjuntos, aposto e vocativo." },
+        { id: "periodo-composto", titulo: "Período composto (coordenadas e subordinadas)", resumo: "Na coordenação, as orações são sintaticamente independentes. Na subordinação, uma exerce função na outra: substantiva, adjetiva ou adverbial." },
+        { id: "concordancia", titulo: "Concordância Verbal e Nominal", resumo: "O verbo concorda com o sujeito; artigos, adjetivos e numerais concordam com o substantivo." },
+        { id: "regencia", titulo: "Regência Nominal e Verbal", resumo: "Estuda a relação entre um termo e seu complemento e qual preposição ele exige. Ex.: \"assistir ao filme\" (ver) e \"ter amor a alguém\"." },
+        { id: "crase", titulo: "Crase", resumo: "É a fusão da preposição \"a\" com o artigo \"a(s)\" ou com o \"a\" inicial de pronomes como \"aquele\". Ex.: \"Fui à escola\"." },
+        { id: "pontuacao", titulo: "Pontuação", resumo: "Não se separa por vírgula o sujeito do verbo nem o verbo do complemento. A vírgula isola aposto, vocativo e termos deslocados." },
+      ] },
+      { nome: "Semântica e Estilística", topicos: [
+        { id: "sinonimos", titulo: "Sinônimos, antônimos, homônimos e parônimos", resumo: "Sinônimos têm sentido próximo; antônimos, oposto. Homônimos têm som ou grafia iguais (cela/sela). Parônimos são parecidos (ratificar/retificar)." },
+        { id: "denotacao", titulo: "Denotação e Conotação", resumo: "Denotação é o sentido literal; conotação, o figurado." },
+        { id: "ambiguidade", titulo: "Ambiguidade e Polissemia", resumo: "Polissemia: uma palavra com vários sentidos relacionados. Ambiguidade: um enunciado que permite mais de uma leitura." },
+        { id: "figuras", titulo: "Figuras de linguagem", resumo: "Exemplos: metáfora, comparação, metonímia, antítese, paradoxo, hipérbole, eufemismo, ironia e personificação." },
+      ] },
     ]
   },
   {
@@ -67,6 +106,12 @@ const materias = [
     ]
   }
 ];
+
+/* Monta a lista completa "topicos" das matérias com categorias, para que
+   contagem, progresso e busca funcionem igual em todas. */
+materias.forEach((m) => {
+  if (m.categorias) m.topicos = m.categorias.flatMap((c) => c.topicos);
+});
 
 /* ---------- 2. ARMAZENAMENTO ----------
    Todo o acesso ao localStorage passa por aqui. Ao criar um banco de
@@ -125,8 +170,6 @@ function desenharGrade() {
 
     const card = criar("button", "card");
     card.type = "button";
-    if (materia === materiaAtual) card.classList.add("ativo");
-
     const barra = criar("span", "barra");
     const preenchimento = criar("span");
     preenchimento.style.width = `${porcentagem}%`;
@@ -147,20 +190,78 @@ function desenharGrade() {
   $("#progresso-geral").textContent = `Você concluiu ${feitos} de ${total} tópicos.`;
 }
 
-/* ---------- 5. ÁREA DE ESTUDO ---------- */
+/* ---------- 5. TELAS E ÁREA DE ESTUDO ---------- */
+
+/* Mostra uma tela ("inicio" ou "materia") e oculta a outra */
+function mostrarTela(nome) {
+  $("#tela-inicio").classList.toggle("oculta", nome !== "inicio");
+  $("#tela-materia").classList.toggle("oculta", nome !== "materia");
+  window.scrollTo({ top: 0, behavior: "instant" });
+}
+
+/* idTopico é opcional: usado pela busca para abrir um tópico específico */
 function abrirMateria(materia, idTopico) {
   materiaAtual = materia;
   $("#titulo-materia").textContent = `${materia.icone} ${materia.nome}`;
-  $("#lista-topicos").replaceChildren(
-    ...materia.topicos.map((topico) => criarTopico(materia, topico, topico.id === idTopico))
-  );
-  $("#area-estudo").hidden = false;
-  atualizarProgressoMateria();
-  desenharGrade();
+  $("#filtro-topicos").value = "";
+  $("#filtro-vazio").hidden = true;
 
-  const alvo = idTopico ? document.getElementById(`topico-${idTopico}`) : $("#area-estudo");
-  alvo.scrollIntoView();
-  (idTopico ? alvo.querySelector("summary") : $("#titulo-materia")).focus({ preventScroll: true });
+  const montar = (topico) => criarTopico(materia, topico, topico.id === idTopico);
+  const blocos = materia.categorias
+    ? materia.categorias.map((categoria, indice) => {
+        const secao = criar("details", "categoria");
+        // Abre a categoria do tópico buscado; sem busca, abre a primeira
+        secao.open = idTopico
+          ? categoria.topicos.some((t) => t.id === idTopico)
+          : indice === 0;
+
+        const titulo = criar("summary", "", categoria.nome);
+        titulo.append(criar("small"));
+        const lista = criar("div", "lista-topicos");
+        lista.append(...categoria.topicos.map(montar));
+        secao.append(titulo, lista);
+        return secao;
+      })
+    : materia.topicos.map(montar);
+
+  $("#lista-topicos").replaceChildren(...blocos);
+  atualizarProgressoMateria();
+  mostrarTela("materia");
+
+  if (idTopico) {
+    const alvo = document.getElementById(`topico-${idTopico}`);
+    alvo.scrollIntoView({ behavior: "instant" });
+    alvo.querySelector("summary").focus({ preventScroll: true });
+  } else {
+    $("#titulo-materia").focus({ preventScroll: true });
+  }
+}
+
+/* Filtra os tópicos da matéria aberta, em todas as categorias */
+function filtrarTopicos() {
+  const termo = normalizar($("#filtro-topicos").value.trim());
+  let visiveis = 0;
+
+  materiaAtual.topicos.forEach((topico) => {
+    const combina = normalizar(`${topico.titulo} ${topico.resumo}`).includes(termo);
+    document.getElementById(`topico-${topico.id}`).hidden = !combina;
+    if (combina) visiveis++;
+  });
+
+  document.querySelectorAll(".categoria").forEach((secao) => {
+    // Guarda como a seção estava antes do filtro, para restaurar depois
+    if (termo && !secao.dataset.antes) secao.dataset.antes = secao.open ? "aberta" : "fechada";
+    const temResultado = Boolean(secao.querySelector(".topico:not([hidden])"));
+    secao.hidden = !temResultado;
+    if (termo) {
+      secao.open = temResultado;
+    } else if (secao.dataset.antes) {
+      secao.open = secao.dataset.antes === "aberta";
+      delete secao.dataset.antes;
+    }
+  });
+
+  $("#filtro-vazio").hidden = visiveis > 0;
 }
 
 function criarTopico(materia, topico, aberto) {
@@ -210,16 +311,24 @@ function criarTopico(materia, topico, aberto) {
   return bloco;
 }
 
+/* Atualiza o texto, a barra da matéria e o contador de cada categoria */
 function atualizarProgressoMateria() {
-  $("#progresso-materia").textContent =
-    `${contarConcluidos(materiaAtual)} de ${materiaAtual.topicos.length} tópicos concluídos`;
+  const feitos = contarConcluidos(materiaAtual);
+  const total = materiaAtual.topicos.length;
+  $("#progresso-materia").textContent = `${feitos} de ${total} tópicos concluídos`;
+  $("#barra-materia").style.width = `${Math.round((feitos / total) * 100)}%`;
+
+  document.querySelectorAll(".categoria").forEach((secao, indice) => {
+    const { topicos } = materiaAtual.categorias[indice];
+    const prontos = contarConcluidos({ id: materiaAtual.id, topicos });
+    secao.querySelector("summary small").textContent = `${prontos}/${topicos.length}`;
+  });
 }
 
-function fecharMateria() {
+function voltarAoInicio() {
   materiaAtual = null;
-  $("#area-estudo").hidden = true;
   desenharGrade();
-  $("#materias").scrollIntoView();
+  mostrarTela("inicio");
 }
 
 /* ---------- 6. BUSCA ---------- */
@@ -274,7 +383,9 @@ function iniciar() {
   desenharGrade();
 
   $("#botao-tema").addEventListener("click", alternarTema);
-  $("#botao-voltar").addEventListener("click", fecharMateria);
+  $("#botao-voltar").addEventListener("click", voltarAoInicio);
+  $("#logo").addEventListener("click", (e) => { e.preventDefault(); voltarAoInicio(); });
+  $("#filtro-topicos").addEventListener("input", filtrarTopicos);
   $("#campo-busca").addEventListener("input", buscar);
 
   // Fecha os resultados com Esc ou clique fora da busca

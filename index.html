@@ -12,7 +12,7 @@
   <!-- 1. CABEÇALHO: logo, busca e botão de tema -->
   <header class="navbar">
     <div class="container navbar-conteudo">
-      <a href="#inicio" class="logo">📚 Educa<span>Mais</span></a>
+      <a href="#tela-inicio" class="logo" id="logo">📚 Educa<span>Mais</span></a>
 
       <div class="busca">
         <input type="search" id="campo-busca" placeholder="Buscar conteúdos..."
@@ -26,6 +26,9 @@
   </header>
 
   <main>
+    <!-- TELA INICIAL: banner + grade de matérias -->
+    <div id="tela-inicio">
+
     <!-- 2. BANNER INICIAL (HERO) -->
     <section id="inicio" class="hero">
       <div class="container">
@@ -42,15 +45,23 @@
       <div id="grade-materias" class="grade"></div>
     </section>
 
-    <!-- 4. ÁREA DE ESTUDO (aparece ao escolher uma matéria) -->
-    <section id="area-estudo" class="secao container" hidden>
-      <div class="area-cabecalho">
-        <h2 id="titulo-materia" tabindex="-1"></h2>
+    </div>
+
+    <!-- 4. TELA DA MATÉRIA (começa oculta) -->
+    <div id="tela-materia" class="oculta">
+      <section class="secao container">
         <button type="button" id="botao-voltar" class="botao">← Voltar às matérias</button>
-      </div>
-      <p id="progresso-materia" class="texto-suave" aria-live="polite"></p>
-      <div id="lista-topicos" class="lista-topicos"></div>
-    </section>
+        <div class="area-cabecalho">
+          <h2 id="titulo-materia" tabindex="-1"></h2>
+          <p id="progresso-materia" class="texto-suave" aria-live="polite"></p>
+        </div>
+        <span class="barra"><span id="barra-materia"></span></span>
+        <input type="search" id="filtro-topicos" class="filtro"
+               placeholder="Filtrar tópicos desta matéria..." aria-label="Filtrar tópicos desta matéria">
+        <p id="filtro-vazio" class="texto-suave" hidden>Nenhum tópico encontrado nesta matéria.</p>
+        <div id="lista-topicos" class="lista-topicos"></div>
+      </section>
+    </div>
   </main>
 
   <!-- 5. RODAPÉ -->
