@@ -30,7 +30,13 @@
   <main>
     <!-- TELA DE LOGIN -->
     <div id="tela-login" class="oculta">
-      <form id="form-login" class="caixa login">
+      <div class="caixa login">
+        <div class="abas abas-login" role="tablist">
+          <button type="button" role="tab" id="aba-entrar" aria-controls="form-login" aria-selected="true">Entrar</button>
+          <button type="button" role="tab" id="aba-cadastro" aria-controls="form-cadastro" aria-selected="false">Novo aluno?</button>
+        </div>
+
+      <form id="form-login" role="tabpanel" aria-labelledby="aba-entrar">
         <h2>Entrar no EducaMais</h2>
         <label for="login-email">E-mail</label>
         <input type="email" id="login-email" class="campo" autocomplete="username" required>
@@ -39,6 +45,21 @@
         <p id="erro-login" class="aviso" role="alert"></p>
         <button type="submit" class="botao botao-principal">Entrar</button>
       </form>
+
+      <form id="form-cadastro" role="tabpanel" aria-labelledby="aba-cadastro" hidden>
+        <h2>Crie sua conta</h2>
+        <label for="cadastro-nome">Nome</label>
+        <input type="text" id="cadastro-nome" class="campo" autocomplete="name" maxlength="100" required>
+        <label for="cadastro-email">E-mail</label>
+        <input type="email" id="cadastro-email" class="campo" autocomplete="email" maxlength="190" required>
+        <label for="cadastro-senha">Senha (mín. 10 caracteres)</label>
+        <input type="password" id="cadastro-senha" class="campo" autocomplete="new-password" minlength="10" maxlength="72" required>
+        <label for="cadastro-confirma">Repita a senha</label>
+        <input type="password" id="cadastro-confirma" class="campo" autocomplete="new-password" minlength="10" maxlength="72" required>
+        <p id="erro-cadastro" class="aviso" role="alert"></p>
+        <button type="submit" class="botao botao-principal">Criar minha conta</button>
+      </form>
+      </div>
     </div>
 
     <!-- TELA INICIAL: banner + grade de matérias -->

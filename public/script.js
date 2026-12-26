@@ -86,6 +86,13 @@ function mostrarTela(nome) {
   window.scrollTo({ top: 0, behavior: "instant" });
 }
 
+/* Alterna entre as abas "Entrar" e "Novo aluno?" */
+function mostrarFormulario(nome) {
+  ["login", "cadastro"].forEach((n) => ($(`#form-${n}`).hidden = n !== nome));
+  $("#aba-entrar").setAttribute("aria-selected", nome === "login");
+  $("#aba-cadastro").setAttribute("aria-selected", nome === "cadastro");
+}
+
 function mostrarLogin() {
   usuario = null;
   materias = [];
@@ -94,6 +101,9 @@ function mostrarLogin() {
   ["#grade-materias", "#lista-topicos", "#painel-resumo", "#painel-macetes", "#lista-usuarios",
     "#lista-auditoria", "#resultados-busca"].forEach((s) => $(s).replaceChildren());
   $("#nota").value = $("#campo-busca").value = "";
+  $("#form-cadastro").reset();
+  $("#erro-cadastro").textContent = "";
+  mostrarFormulario("login");
   document.querySelectorAll(".so-logado, #botao-painel").forEach((e) => (e.hidden = true));
   mostrarTela("login");
 }
@@ -737,7 +747,20 @@ function iniciar() {
     });
   });
 
-  // Login, logout e painel
+  // Login, cadastro, logout e painel
+  $("#aba-entrar").addEventListener("click", () => mostrarFormulario("login"));
+  $("#aba-cadastro").addEventListener("click", () => mostrarFormulario("cadastro"));
+  $("#form-cadastro").addEventListener("submit", (e) => {
+    e.preventDefault();
+    tentar("#erro-cadastro", async () => {
+      const senha = $("#cadastro-senha").value;
+      if (senha !== $("#cadastro-confirma").value) throw new Error("As senhas não são iguais.");
+      await api("/cadastro", { metodo: "POST", corpo: { nome: $("#cadastro-nome").value, email: $("#cadastro-email").value, senha } });
+      e.target.reset();
+      history.replaceState(null, "", "#/");
+      await entrar();
+    });
+  });
   $("#form-login").addEventListener("submit", (e) => {
     e.preventDefault();
     tentar("#erro-login", async () => {

@@ -527,6 +527,8 @@ th { background: var(--fundo); }
 
 /* Login e painel do master */
 .login { width: min(380px, 100% - 2rem); margin: 4rem auto; display: grid; gap: 0.6rem; }
+.abas-login button { flex: 1; }
+.login form { display: grid; gap: 0.6rem; margin-top: 0.4rem; }
 .campo { width: 100%; }
 select.campo { font: inherit; }
 .formulario { display: grid; gap: 0.6rem; }

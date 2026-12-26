@@ -34,7 +34,7 @@ Precisa de Node 22+ e MySQL 8.
 ## Rotas
 | Rota | Quem |
 |---|---|
-| `POST /api/login`, `POST /api/logout`, `GET /api/eu` | todos |
+| `POST /api/cadastro` (cria sempre um aluno), `POST /api/login`, `POST /api/logout`, `GET /api/eu` | todos |
 | `GET /api/catalogo`, `GET /api/topicos/:id/videoaulas` | logado |
 | `GET /api/topicos/:id/estudo`, `PUT .../status`, `PUT .../nota`, `POST .../prints`, `GET/DELETE /api/prints/:id` | master ou aluno liberado |
 | `POST /api/topicos/:id/videoaulas`, `DELETE /api/videoaulas/:id` | master |
