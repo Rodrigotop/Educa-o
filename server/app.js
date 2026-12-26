@@ -51,8 +51,9 @@ app.use("/api", rateLimit({
 
 app.use("/api", express.json({ limit: "30kb" }));
 app.use("/api", require("./rotas/auth"));               // cadastro, login, logout, eu
-app.use("/api/admin", auth.exigirLogin, auth.exigirMaster, require("./rotas/admin"));
-app.use("/api", auth.exigirLogin, require("./rotas/conteudo"));
+app.use("/api/admin", auth.exigirAuth, auth.exigirMaster, require("./rotas/admin"));
+app.use("/api", auth.exigirAuth, require("./rotas/conteudo"));
+app.use("/api", auth.exigirAuth, require("./rotas/estrutura"));  // cada rota exige master
 app.use("/api", (req, res) => res.status(404).json({ erro: "Rota não encontrada." }));
 
 /* Erros: nunca devolvemos detalhes internos ao navegador */

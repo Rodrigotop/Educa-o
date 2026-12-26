@@ -39,7 +39,7 @@ async function encerrarSessao(req, res) {
 }
 
 /* Autenticação: o papel (role) é lido do banco a CADA requisição */
-const exigirLogin = rota(async (req, res, next) => {
+const exigirAuth = rota(async (req, res, next) => {
   const token = lerToken(req);
   if (token) {
     const [linhas] = await db.execute(
@@ -63,4 +63,4 @@ const auditar = (usuarioId, acao, detalhe) =>
   db.execute("INSERT INTO auditoria (usuario_id, acao, detalhe) VALUES (?, ?, ?)",
     [usuarioId, acao, String(detalhe).slice(0, 500)]);
 
-module.exports = { criarSessao, apagarSessao, encerrarSessao, exigirLogin, exigirMaster, auditar };
+module.exports = { criarSessao, apagarSessao, encerrarSessao, exigirAuth, exigirMaster, auditar };

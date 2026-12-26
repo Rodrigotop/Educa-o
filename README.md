@@ -36,6 +36,8 @@ Precisa de Node 22+ e MySQL 8.
 | `POST /api/cadastro` (cria sempre um aluno), `POST /api/login`, `POST /api/logout`, `GET /api/eu` | todos |
 | `GET /api/catalogo`, `GET /api/topicos/:id/videoaulas` | logado |
 | `GET /api/topicos/:id/estudo`, `PUT .../status`, `PUT .../nota`, `POST .../prints`, `GET/DELETE /api/prints/:id` | logado (cada um vê só o que é seu) |
-| `POST /api/topicos/:id/videoaulas`, `DELETE /api/videoaulas/:id` | master |
-| `POST /api/materias`, `PUT /api/materias/:id`, `POST /api/categorias`, `POST /api/topicos`, `PUT /api/topicos/:id` | master |
+| `/api/materias`, `/api/categorias`, `/api/topicos`, `/api/videoaulas` (criar, editar, excluir, mover): `server/rotas/estrutura.js` | master |
 | `/api/admin/usuarios`, `/api/admin/auditoria` | master |
+
+
+A carga inicial roda uma única vez (marca `conteudo_carregado` em `configuracoes`).

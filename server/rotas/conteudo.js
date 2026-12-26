@@ -1,11 +1,9 @@
-/* Matérias, categorias, tópicos, progresso, prints e videoaulas */
+/* Leitura (aluno e master) e dados do próprio usuário. Escrita estrutural: estrutura.js */
 const express = require("express");
 const router = express.Router();
 const db = require("../db");
-const auth = require("../auth");
-const { z, rota, validar, erroHttp, id, texto, slug, urlDeVideo } = require("../validacao");
+const { z, rota, validar, erroHttp, id, texto } = require("../validacao");
 
-const { exigirMaster: master, auditar } = auth;
 
 async function buscarTopico(topicoId) {
   const [linhas] = await db.execute("SELECT id, conteudo FROM topicos WHERE id = ?", [validar(id, topicoId)]);
@@ -22,56 +20,6 @@ router.get("/catalogo", rota(async (req, res) => {
   const [progresso] = await db.execute(
     "SELECT topico_id, status FROM progresso WHERE usuario_id = ?", [req.usuario.id]);
   res.json({ materias, categorias, topicos, progresso });
-}));
-
-/* ---------- Estrutura (somente master) ---------- */
-router.post("/materias", master, rota(async (req, res) => {
-  const d = validar(z.object({ slug, nome: texto(100), icone: texto(16) }).strict(), req.body);
-  const [r] = await db.execute("INSERT INTO materias (slug, nome, icone) VALUES (?, ?, ?)",
-    [d.slug, d.nome, d.icone]);
-  await auditar(req.usuario.id, "criar_materia", d.nome);
-  res.status(201).json({ id: r.insertId });
-}));
-
-router.put("/materias/:id", master, rota(async (req, res) => {
-  const d = validar(z.object({ nome: texto(100), icone: texto(16) }).strict(), req.body);
-  const [r] = await db.execute("UPDATE materias SET nome = ?, icone = ? WHERE id = ?",
-    [d.nome, d.icone, validar(id, req.params.id)]);
-  if (!r.affectedRows) throw erroHttp(404, "Matéria não encontrada.");
-  await auditar(req.usuario.id, "editar_materia", d.nome);
-  res.json({ ok: true });
-}));
-
-router.post("/categorias", master, rota(async (req, res) => {
-  const d = validar(z.object({ materia_id: id, nome: texto(120) }).strict(), req.body);
-  const [r] = await db.execute("INSERT INTO categorias (materia_id, nome) VALUES (?, ?)",
-    [d.materia_id, d.nome]);
-  await auditar(req.usuario.id, "criar_categoria", d.nome);
-  res.status(201).json({ id: r.insertId });
-}));
-
-router.post("/topicos", master, rota(async (req, res) => {
-  const d = validar(z.object({
-    materia_id: id, categoria_id: id.nullable(), slug, titulo: texto(160), resumo: texto(5000)
-  }).strict(), req.body);
-  if (d.categoria_id) {
-    const [c] = await db.execute("SELECT id FROM categorias WHERE id = ? AND materia_id = ?",
-      [d.categoria_id, d.materia_id]);
-    if (!c[0]) throw erroHttp(400, "A categoria não pertence a essa matéria.");
-  }
-  const [r] = await db.execute(
-    "INSERT INTO topicos (materia_id, categoria_id, slug, titulo, resumo) VALUES (?, ?, ?, ?, ?)",
-    [d.materia_id, d.categoria_id, d.slug, d.titulo, d.resumo]);
-  await auditar(req.usuario.id, "criar_topico", d.titulo);
-  res.status(201).json({ id: r.insertId });
-}));
-
-router.put("/topicos/:id", master, rota(async (req, res) => {
-  const d = validar(z.object({ titulo: texto(160), resumo: texto(5000) }).strict(), req.body);
-  const topico = await buscarTopico(req.params.id);
-  await db.execute("UPDATE topicos SET titulo = ?, resumo = ? WHERE id = ?", [d.titulo, d.resumo, topico.id]);
-  await auditar(req.usuario.id, "editar_topico", d.titulo);
-  res.json({ ok: true });
 }));
 
 /* ---------- Conteúdo e anotações do próprio usuário ---------- */
@@ -152,25 +100,6 @@ router.get("/topicos/:id/videoaulas", rota(async (req, res) => {
   const [linhas] = await db.execute(
     "SELECT id, titulo, url_video FROM videoaulas WHERE topico_id = ? ORDER BY id", [topico.id]);
   res.json(linhas);
-}));
-
-router.post("/topicos/:id/videoaulas", master, rota(async (req, res) => {
-  const d = validar(z.object({ titulo: texto(160), url_video: texto(500) }).strict(), req.body);
-  const url = urlDeVideo(d.url_video);
-  if (!url) throw erroHttp(400, "Use um link do YouTube, Vimeo ou Google Drive.");
-  const topico = await buscarTopico(req.params.id);
-  await db.execute("INSERT INTO videoaulas (topico_id, titulo, url_video, criado_por) VALUES (?, ?, ?, ?)",
-    [topico.id, d.titulo, url, req.usuario.id]);
-  await auditar(req.usuario.id, "anexar_videoaula", `tópico ${topico.id}: ${d.titulo} ${url}`);
-  res.status(201).json({ ok: true });
-}));
-
-router.delete("/videoaulas/:id", master, rota(async (req, res) => {
-  const videoId = validar(id, req.params.id);
-  const [r] = await db.execute("DELETE FROM videoaulas WHERE id = ?", [videoId]);
-  if (!r.affectedRows) throw erroHttp(404, "Videoaula não encontrada.");
-  await auditar(req.usuario.id, "remover_videoaula", `id ${videoId}`);
-  res.json({ ok: true });
 }));
 
 module.exports = router;

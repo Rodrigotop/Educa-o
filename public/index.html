@@ -92,6 +92,7 @@
     <!-- 3. GRADE DE MATÉRIAS (cards criados pelo script.js) -->
     <section id="materias" class="secao container">
       <h2>Matérias</h2>
+      <div id="acoes-grade" class="acoes admin"></div>
       <div id="grade-materias" class="grade"></div>
     </section>
 
@@ -106,6 +107,7 @@
           <p id="progresso-materia" class="texto-suave" aria-live="polite"></p>
         </div>
         <span class="barra"><span id="barra-materia"></span></span>
+        <div id="acoes-materia" class="acoes admin"></div>
         <input type="search" id="filtro-topicos" class="filtro"
                placeholder="Filtrar tópicos desta matéria..." aria-label="Filtrar tópicos desta matéria">
         <p id="filtro-vazio" class="texto-suave" hidden>Nenhum tópico encontrado nesta matéria.</p>
@@ -119,6 +121,7 @@
         <div class="topo-topico">
           <button type="button" id="botao-voltar-topicos" class="botao">← Voltar aos tópicos</button>
           <nav aria-label="Você está em"><ol id="breadcrumb" class="breadcrumb"></ol></nav>
+          <div id="acoes-topico" class="acoes admin"></div>
         </div>
 
         <div class="area-cabecalho">
@@ -165,12 +168,6 @@
                 <div class="acoes"><button type="submit" class="botao botao-principal">Anexar vídeo</button></div>
               </form>
               <p id="aviso-video" class="aviso" role="status"></p>
-              <form id="form-editar" class="caixa" hidden>
-                <h3>Editar este tópico</h3>
-                <input type="text" id="editar-titulo" class="campo" maxlength="160" aria-label="Título do tópico" required>
-                <textarea id="editar-resumo" class="campo" rows="4" maxlength="5000" aria-label="Resumo curto" required></textarea>
-                <div class="acoes"><button type="submit" class="botao">Salvar tópico</button></div>
-              </form>
               <ul id="lista-aulas" class="lista-aulas"></ul>
             </div>
           </div>
@@ -269,6 +266,19 @@
         </div>
       </section>
     </div>
+
+    <!-- Modal de edição rápida (só o master abre; o servidor confere de novo) -->
+    <dialog id="modal" class="tela-cheia modal" aria-labelledby="modal-titulo">
+      <form id="modal-form">
+        <h2 id="modal-titulo"></h2>
+        <div id="modal-campos"></div>
+        <p id="modal-erro" class="aviso" role="alert"></p>
+        <div class="acoes">
+          <button type="submit" class="botao botao-principal">Salvar</button>
+          <button type="button" id="modal-cancelar" class="botao">Cancelar</button>
+        </div>
+      </form>
+    </dialog>
 
     <!-- Visualização de imagem em tela cheia -->
     <dialog id="tela-cheia" class="tela-cheia">

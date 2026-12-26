@@ -41,7 +41,15 @@ async function carregarConteudo() {
   console.log("Conteúdo carregado.");
 }
 
-module.exports = carregarConteudo;
+/* No servidor, carrega uma única vez: depois disso o banco é do master */
+async function carregarUmaVez() {
+  const [l] = await db.execute("SELECT valor FROM configuracoes WHERE chave = ?", ["conteudo_carregado"]);
+  if (l[0]) return;
+  await carregarConteudo();
+  await db.execute("INSERT IGNORE INTO configuracoes (chave, valor) VALUES (?, ?)", ["conteudo_carregado", "1"]);
+}
+
+module.exports = carregarUmaVez;
 
 /* Também continua funcionando como "npm run seed" */
 if (require.main === module) {

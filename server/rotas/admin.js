@@ -20,21 +20,33 @@ router.post("/usuarios", rota(async (req, res) => {
   res.status(201).json({ ok: true });
 }));
 
-/* Altera hierarquia e/ou ativa/desativa */
+/* Altera hierarquia e/ou ativa/desativa. Sempre sobra pelo menos um master ativo. */
 router.patch("/usuarios/:id", rota(async (req, res) => {
   const alvo = validar(id, req.params.id);
   const d = validar(z.object({ role: papel.optional(), ativo: z.boolean().optional() }).strict(), req.body);
-  // Impede que você se tranque para fora (e garante que sempre exista um master)
-  if (alvo === req.usuario.id) throw erroHttp(400, "Você não pode alterar o próprio acesso.");
-
-  const [l] = await db.execute("SELECT email, role, ativo FROM usuarios WHERE id = ?", [alvo]);
-  if (!l[0]) throw erroHttp(404, "Usuário não encontrado.");
-  const role = d.role ?? l[0].role;
-  const ativo = d.ativo === undefined ? l[0].ativo : Number(d.ativo);
-  await db.execute("UPDATE usuarios SET role = ?, ativo = ? WHERE id = ?", [role, ativo, alvo]);
-  await db.execute("DELETE FROM sessoes WHERE usuario_id = ?", [alvo]); // força novo login
-  await auditar(req.usuario.id, "alterar_usuario",
-    `${l[0].email}: role ${l[0].role} -> ${role}, ativo ${l[0].ativo} -> ${ativo}`);
+  const conexao = await db.getConnection();
+  let detalhe;
+  try {
+    await conexao.beginTransaction();
+    // FOR UPDATE: dois masters não conseguem se rebaixar ao mesmo tempo
+    const [masters] = await conexao.execute("SELECT id FROM usuarios WHERE role = 'master' AND ativo = 1 FOR UPDATE");
+    const [l] = await conexao.execute("SELECT email, role, ativo FROM usuarios WHERE id = ?", [alvo]);
+    if (!l[0]) throw erroHttp(404, "Usuário não encontrado.");
+    const role = d.role ?? l[0].role;
+    const ativo = d.ativo === undefined ? l[0].ativo : Number(d.ativo);
+    const deixaDeSerMaster = l[0].role === "master" && l[0].ativo && (role !== "master" || !ativo);
+    if (deixaDeSerMaster && masters.length <= 1) throw erroHttp(400, "Este é o último master ativo.");
+    await conexao.execute("UPDATE usuarios SET role = ?, ativo = ? WHERE id = ?", [role, ativo, alvo]);
+    await conexao.execute("DELETE FROM sessoes WHERE usuario_id = ?", [alvo]); // força novo login
+    await conexao.commit();
+    detalhe = `${l[0].email}: role ${l[0].role} -> ${role}, ativo ${l[0].ativo} -> ${ativo}`;
+  } catch (erro) {
+    await conexao.rollback();
+    throw erro;
+  } finally {
+    conexao.release();
+  }
+  await auditar(req.usuario.id, "alterar_usuario", detalhe);
   res.json({ ok: true });
 }));
 
