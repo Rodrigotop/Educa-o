@@ -21,9 +21,20 @@
         <ul id="resultados-busca" class="resultados" hidden></ul>
       </div>
 
-      <button type="button" id="botao-painel" class="botao" hidden>Painel</button>
-      <button type="button" id="botao-sair" class="botao so-logado" title="Sair">Sair</button>
       <button type="button" id="botao-tema" class="botao-tema" aria-label="Alternar modo claro e escuro">🌙</button>
+
+      <div class="perfil so-logado">
+        <button type="button" id="botao-perfil" class="perfil-botao" aria-expanded="false" aria-controls="menu-perfil" aria-label="Abrir menu do perfil">
+          <span id="perfil-avatar" class="avatar" aria-hidden="true"></span>
+          <span id="perfil-nome" class="perfil-nome"></span>
+          <span id="perfil-role" class="etiqueta"></span>
+        </button>
+        <div id="menu-perfil" class="menu-perfil" hidden>
+          <button type="button" id="botao-meu-perfil">Meu Perfil</button>
+          <button type="button" id="botao-painel" hidden>Painel Master</button>
+          <button type="button" id="botao-sair">Sair</button>
+        </div>
+      </div>
     </div>
   </header>
 
@@ -66,12 +77,15 @@
     <div id="tela-inicio" class="oculta">
 
     <!-- 2. BANNER INICIAL (HERO) -->
-    <section id="inicio" class="hero">
-      <div class="container">
+    <section id="inicio" class="container">
+      <div class="hero">
         <h1>Estude um pouco hoje, avance muito amanhã.</h1>
         <p>Escolha uma matéria, leia os resumos, anote do seu jeito e acompanhe seu progresso.</p>
         <a href="#materias" id="comecar" class="botao botao-principal">Começar a estudar</a>
-        <p id="progresso-geral" class="progresso-geral" aria-live="polite"></p>
+        <div class="hero-progresso">
+          <p id="progresso-geral" class="progresso-geral" aria-live="polite"></p>
+          <span id="barra-geral" class="barra"><span></span></span>
+        </div>
       </div>
     </section>
 
@@ -226,6 +240,16 @@
         </div>
       </section>
     </div>
+
+    <dialog id="tela-perfil" class="tela-cheia dialogo-perfil" aria-labelledby="titulo-perfil">
+      <h2 id="titulo-perfil">Meu Perfil</h2>
+      <dl>
+        <dt>Nome</dt><dd id="dados-nome"></dd>
+        <dt>E-mail</dt><dd id="dados-email"></dd>
+        <dt>Acesso</dt><dd id="dados-role"></dd>
+      </dl>
+      <form method="dialog"><button class="botao">Fechar</button></form>
+    </dialog>
 
     <!-- Visualização de imagem em tela cheia -->
     <dialog id="tela-cheia" class="tela-cheia">

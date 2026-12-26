@@ -6,7 +6,7 @@
    ========================================================= */
 "use strict";
 
-let usuario = null;          // { nome, role, podeEstudar }
+let usuario = null;          // { nome, email, role, podeEstudar }
 let materias = [];
 let materiaAtual = null;
 let topicoAtual = null;
@@ -105,6 +105,10 @@ function mostrarLogin() {
   $("#erro-cadastro").textContent = "";
   mostrarFormulario("login");
   document.querySelectorAll(".so-logado, #botao-painel").forEach((e) => (e.hidden = true));
+  fecharMenu();
+  $("#tela-perfil").close();
+  ["#perfil-avatar", "#perfil-nome", "#perfil-role", "#dados-nome", "#dados-email", "#dados-role"]
+    .forEach((s) => ($(s).textContent = ""));
   mostrarTela("login");
 }
 
@@ -113,7 +117,22 @@ async function entrar() {
   await carregarCatalogo();
   document.querySelectorAll(".so-logado").forEach((e) => (e.hidden = false));
   $("#botao-painel").hidden = !ehMaster();
+  mostrarPerfil();
   desenharRota();
+}
+
+/* ---------- Perfil ---------- */
+function mostrarPerfil() {
+  const papel = ehMaster() ? "Master" : "Aluno";
+  $("#perfil-avatar").textContent = (usuario.nome.trim()[0] || "?").toUpperCase();
+  $("#perfil-nome").textContent = $("#dados-nome").textContent = usuario.nome;
+  $("#perfil-role").textContent = $("#dados-role").textContent = papel;
+  $("#dados-email").textContent = usuario.email;
+}
+
+function fecharMenu() {
+  $("#menu-perfil").hidden = true;
+  $("#botao-perfil").setAttribute("aria-expanded", "false");
 }
 
 function irPara(endereco) {
@@ -140,26 +159,46 @@ function desenharRota() {
 }
 
 /* ---------- Tela inicial ---------- */
+/* Descrição e cor de cada matéria principal */
+const DETALHES = {
+  portugues: ["Interpretação, gramática e semântica.", "#5aa9ff"],
+  matematica: ["Porcentagem, equações e proporções.", "#f0b429"],
+  historia: ["Brasil e mundo, da colônia à Era Vargas.", "#f08a5d"],
+  ciencias: ["Célula, fotossíntese e genética.", "#3ecf7a"],
+  geografia: ["Cartografia, climas e biomas.", "#2ec4b6"],
+  constitucional: ["Princípios, direitos e remédios.", "#a98bfa"]
+};
+
 function desenharGrade() {
-  $("#grade-materias").replaceChildren(...materias.map((materia) => {
+  // Matéria sem nenhum tópico não aparece na grade (continua disponível no Painel)
+  const comTopicos = materias.filter((m) => m.topicos.length);
+  $("#grade-materias").replaceChildren(...comTopicos.map((materia) => {
     const total = materia.topicos.length;
     const pct = porcentagem(concluidos(materia.topicos), total);
+    const [descricao, cor] = DETALHES[materia.slug] || ["Resumos e videoaulas por tópico.", ""];
     const card = criarBotao("", "card", () => irPara(rota(materia)));
-    const barra = criar("span", "barra");
-    const preenchimento = criar("span");
-    preenchimento.style.width = `${pct}%`;
-    barra.append(preenchimento);
+    if (cor) card.style.setProperty("--cor", cor);
     card.append(
       criar("span", "card-icone", materia.icone),
       criar("span", "card-nome", materia.nome),
-      criar("span", "card-info", usuario.podeEstudar ? `${total} tópicos · ${pct}% concluído` : `${total} tópicos`)
+      criar("span", "card-descricao", descricao),
+      criar("span", "card-info", `${total} ${total === 1 ? "tópico" : "tópicos"}${usuario.podeEstudar ? ` · ${pct}% concluído` : ""}`)
     );
-    if (usuario.podeEstudar) card.append(barra);
+    if (usuario.podeEstudar) {
+      const barra = criar("span", "barra");
+      const preenchimento = criar("span");
+      preenchimento.style.width = `${pct}%`;
+      barra.append(preenchimento);
+      card.append(barra);
+    }
     return card;
   }));
   const todos = materias.flatMap((m) => m.topicos);
+  const feitos = concluidos(todos);
   $("#progresso-geral").textContent = usuario.podeEstudar
-    ? `Você concluiu ${concluidos(todos)} de ${todos.length} tópicos.` : "";
+    ? `${feitos} de ${todos.length} tópicos concluídos` : `${todos.length} tópicos disponíveis`;
+  $("#barra-geral").hidden = !usuario.podeEstudar;
+  $("#barra-geral span").style.width = `${porcentagem(feitos, todos.length)}%`;
 }
 
 /* ---------- Tela da matéria ---------- */
@@ -776,7 +815,15 @@ function iniciar() {
     mostrarLogin();
   });
   window.addEventListener("pagehide", salvarNotaPendente);
-  $("#botao-painel").addEventListener("click", () => irPara("#/painel"));
+  $("#botao-painel").addEventListener("click", () => { fecharMenu(); irPara("#/painel"); });
+  $("#botao-perfil").addEventListener("click", () => {
+    const abrir = $("#menu-perfil").hidden;
+    $("#menu-perfil").hidden = !abrir;
+    $("#botao-perfil").setAttribute("aria-expanded", String(abrir));
+  });
+  $("#botao-meu-perfil").addEventListener("click", () => { fecharMenu(); $("#tela-perfil").showModal(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") fecharMenu(); });
+  document.addEventListener("click", (e) => { if (!e.target.closest(".perfil")) fecharMenu(); });
   $("#liberar-alunos").addEventListener("change", (e) => tentar("#aviso-painel", async () => {
     await api("/admin/configuracoes", { metodo: "PUT", corpo: { aluno_resumos: e.target.checked } });
     await desenharPainel();

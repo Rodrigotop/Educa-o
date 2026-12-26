@@ -15,7 +15,7 @@ async function topico(materiaId, categoriaId, materia, t) {
     [materiaId, categoriaId, t.id, t.titulo, t.resumo, conteudo ? JSON.stringify(conteudo) : null]);
 }
 
-(async () => {
+async function carregarConteudo() {
   for (const m of materias) {
     await db.execute("INSERT IGNORE INTO materias (slug, nome, icone) VALUES (?, ?, ?)", [m.id, m.nome, m.icone]);
     const materiaId = await idDe("SELECT id FROM materias WHERE slug = ?", [m.id]);
@@ -28,5 +28,11 @@ async function topico(materiaId, categoriaId, materia, t) {
     for (const t of m.topicos || []) await topico(materiaId, null, m, t);
   }
   console.log("Conteúdo carregado.");
-  await db.end();
-})().catch((e) => { console.error(e.message); process.exit(1); });
+}
+
+module.exports = carregarConteudo;
+
+/* Também continua funcionando como "npm run seed" */
+if (require.main === module) {
+  carregarConteudo().then(() => db.end()).catch((e) => { console.error(e.message); process.exit(1); });
+}
