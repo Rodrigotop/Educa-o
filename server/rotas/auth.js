@@ -3,7 +3,7 @@ const bcrypt = require("bcryptjs");
 const rateLimit = require("express-rate-limit");
 const db = require("../db");
 const auth = require("../auth");
-const { z, rota, validar, erroHttp, email } = require("../validacao");
+const { z, rota, validar, erroHttp, texto, email, senha } = require("../validacao");
 
 /* No máximo 10 tentativas erradas a cada 15 minutos por IP */
 const limiteLogin = rateLimit({
@@ -24,6 +24,28 @@ router.post("/login", limiteLogin, rota(async (req, res) => {
   await auth.apagarSessao(req);
   await auth.criarSessao(res, usuario.id);
   res.json({ ok: true });
+}));
+
+/* Cadastro público: no máximo 10 pedidos por hora por IP */
+const limiteCadastro = rateLimit({
+  windowMs: 60 * 60 * 1000, limit: 10,
+  message: { erro: "Muitos cadastros. Aguarde um pouco e tente de novo." }
+});
+
+router.post("/cadastro", limiteCadastro, rota(async (req, res) => {
+  // .strict() recusa "role": quem se cadastra sozinho é sempre aluno
+  const d = validar(z.object({ nome: texto(100), email, senha }).strict(), req.body);
+  let novo;
+  try {
+    [novo] = await db.execute("INSERT INTO usuarios (nome, email, senha_hash, role) VALUES (?, ?, ?, 'aluno')",
+      [d.nome, d.email, await bcrypt.hash(d.senha, 12)]);
+  } catch (erro) {
+    if (erro.code === "ER_DUP_ENTRY") throw erroHttp(409, "Já existe uma conta com esse e-mail.");
+    throw erro;
+  }
+  await auth.apagarSessao(req);
+  await auth.criarSessao(res, novo.insertId);
+  res.status(201).json({ ok: true });
 }));
 
 router.post("/logout", rota(async (req, res) => {

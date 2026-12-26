@@ -44,7 +44,7 @@ app.use("/api", rateLimit({
 }));
 
 app.use("/api", express.json({ limit: "30kb" }));
-app.use("/api", require("./rotas/auth"));               // login, logout, eu
+app.use("/api", require("./rotas/auth"));               // cadastro, login, logout, eu
 app.use("/api/admin", auth.exigirLogin, auth.exigirMaster, require("./rotas/admin"));
 app.use("/api", auth.exigirLogin, require("./rotas/conteudo"));
 app.use("/api", (req, res) => res.status(404).json({ erro: "Rota não encontrada." }));
