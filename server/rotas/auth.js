@@ -53,7 +53,7 @@ router.post("/logout", rota(async (req, res) => {
   res.json({ ok: true });
 }));
 
-router.get("/eu", auth.exigirLogin, rota(async (req, res) => {
+router.get("/eu", auth.exigirAuth, rota(async (req, res) => {
   res.json(req.usuario);
 }));
 

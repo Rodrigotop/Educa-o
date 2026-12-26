@@ -98,7 +98,7 @@ function mostrarLogin() {
   materias = [];
   limparTopico();
   // Tira da página o que era do usuário anterior
-  ["#grade-materias", "#lista-topicos", "#painel-resumo", "#painel-macetes", "#lista-usuarios",
+  ["#acoes-grade", "#acoes-materia", "#acoes-topico", "#modal-campos", "#grade-materias", "#lista-topicos", "#painel-resumo", "#painel-macetes", "#lista-usuarios",
     "#lista-auditoria", "#resultados-busca"].forEach((s) => $(s).replaceChildren());
   $("#nota").value = $("#campo-busca").value = "";
   $("#form-cadastro").reset();
@@ -106,6 +106,7 @@ function mostrarLogin() {
   mostrarFormulario("login");
   document.querySelectorAll(".so-logado, #botao-painel").forEach((e) => (e.hidden = true));
   fecharMenu();
+  $("#modal").close();
   ["#perfil-avatar", "#perfil-nome", "#perfil-role", "#dados-avatar", "#dados-nome", "#dados-email",
     "#dados-role", "#perfil-numeros", "#perfil-materias", "#perfil-revisar", "#perfil-proximos"]
     .forEach((s) => $(s).replaceChildren());
@@ -178,6 +179,104 @@ function abrirPerfil() {
   $("#dados-nome").focus({ preventScroll: true });
 }
 
+/* ---------- Modo edição (master) ---------- */
+let salvarModal = null;
+
+/* campos: [{ nome, rotulo, valor, tipo: "texto" | "area" | "lista", opcoes, max }] */
+function abrirModal(titulo, campos, salvar) {
+  $("#modal-titulo").textContent = titulo;
+  $("#modal-erro").textContent = "";
+  $("#modal-campos").replaceChildren(...campos.map((c) => {
+    const rotulo = criar("label", "", c.rotulo);
+    const campo = criar(c.tipo === "area" ? "textarea" : c.tipo === "lista" ? "select" : "input", "campo");
+    campo.name = c.nome;
+    if (c.tipo === "lista") campo.append(...c.opcoes.map(([texto, valor]) => new Option(texto, valor)));
+    else if (c.tipo === "area") campo.rows = c.linhas || 4;
+    if (c.max) campo.maxLength = c.max;
+    campo.required = !c.opcional;
+    campo.value = c.valor ?? "";
+    rotulo.append(campo);
+    return rotulo;
+  }));
+  salvarModal = salvar;
+  $("#modal").showModal();
+}
+
+/* Recarrega o catálogo e redesenha (grade, matéria, breadcrumb) */
+async function atualizar(endereco) {
+  await carregarCatalogo();
+  if (endereco) history.replaceState(null, "", endereco);
+  desenharRota();
+}
+
+function excluir(pergunta, caminho, endereco) {
+  if (!confirm(pergunta)) return;
+  api(caminho, { metodo: "DELETE" }).then(() => atualizar(endereco)).catch((e) => alert(e.message));
+}
+
+function editarMateria(materia) {
+  abrirModal(materia ? "Renomear matéria" : "Nova matéria", [
+    { nome: "nome", rotulo: "Nome", valor: materia?.nome, max: 100 },
+    { nome: "slug", rotulo: "Endereço (slug)", valor: materia?.slug, max: 80, opcional: true },
+    { nome: "icone", rotulo: "Ícone (emoji)", valor: materia?.icone || "📘", max: 16 }
+  ], async (d) => {
+    const corpo = { nome: d.nome, icone: d.icone, slug: paraSlug(d.slug || d.nome) };
+    await api(materia ? `/materias/${materia.id}` : "/materias", { metodo: materia ? "PUT" : "POST", corpo });
+    await atualizar(materia && materiaAtual ? `#/${corpo.slug}` : "");
+  });
+}
+
+function editarCategoria(materia, categoria) {
+  abrirModal(categoria ? "Renomear categoria" : "Nova categoria",
+    [{ nome: "nome", rotulo: "Nome", valor: categoria?.nome, max: 120 }], async (d) => {
+      await api(categoria ? `/categorias/${categoria.id}` : "/categorias",
+        { metodo: categoria ? "PUT" : "POST", corpo: categoria ? d : { ...d, materia_id: materia.id } });
+      await atualizar();
+    });
+}
+
+const MODELO_CONTEUDO = {
+  blocos: [{ titulo: "1. Título", texto: "Explicação", prova: "Como aparece na prova" }],
+  atencao: "Cuidado com...",
+  macetes: { tabela: [["Coluna 1", "Coluna 2"]], erros: [["Erro", "Por quê"]], eliminacao: ["Passo 1"] }
+};
+
+async function editarTopico(materia, topico, categoriaId) {
+  let conteudo = null;
+  if (topico) {
+    try { conteudo = (await api(`/topicos/${topico.id}/estudo`)).conteudo; } catch (e) { return alert(e.message); }
+  }
+  abrirModal(topico ? "Editar tópico" : "Novo tópico", [
+    { nome: "titulo", rotulo: "Título", valor: topico?.titulo, max: 160 },
+    { nome: "categoria", rotulo: "Categoria", tipo: "lista", opcional: true,
+      valor: topico ? topico.categoria_id || "" : categoriaId || "",
+      opcoes: [["Sem categoria", ""], ...materia.categorias.map((c) => [c.nome, c.id])] },
+    { nome: "resumo", rotulo: "Resumo base", tipo: "area", valor: topico?.resumo, max: 5000 },
+    ...(topico ? [{ nome: "conteudo", rotulo: "Resumo Completo e Macetes (JSON; vazio remove)", tipo: "area", linhas: 12,
+      opcional: true, valor: JSON.stringify(conteudo || MODELO_CONTEUDO, null, 2) }] : [])
+  ], async (d) => {
+    const corpo = { titulo: d.titulo, resumo: d.resumo, categoria_id: d.categoria ? Number(d.categoria) : null };
+    if (topico) {
+      // O modelo de exemplo, sem alterações, não é gravado
+      const inalterado = !conteudo && d.conteudo === JSON.stringify(MODELO_CONTEUDO, null, 2);
+      if (!inalterado) {
+        try { corpo.conteudo = d.conteudo.trim() ? JSON.parse(d.conteudo) : null; }
+        catch { throw new Error("O JSON tem um erro de digitação (vírgula, aspas ou chaves)."); }
+      }
+      await api(`/topicos/${topico.id}`, { metodo: "PUT", corpo });
+    } else {
+      await api("/topicos", { metodo: "POST", corpo: { ...corpo, materia_id: materia.id, slug: paraSlug(d.titulo) } });
+    }
+    await atualizar();
+  });
+}
+
+/* Botões discretos; só são criados para o master */
+function acoesAdmin(itens) {
+  if (!ehMaster()) return [];
+  return itens.map(([texto, acao, perigo]) => criarBotao(texto, `botao mini${perigo ? " perigo" : ""}`, acao));
+}
+
 function irPara(endereco) {
   if (location.hash === endereco) desenharRota();
   else location.hash = endereco;
@@ -215,7 +314,8 @@ const DETALHES = {
 
 function desenharGrade() {
   // Matéria sem nenhum tópico não aparece na grade (continua disponível no Painel)
-  const comTopicos = materias.filter((m) => m.topicos.length);
+  const comTopicos = materias.filter((m) => ehMaster() || m.topicos.length);
+  $("#acoes-grade").replaceChildren(...acoesAdmin([["+ Adicionar matéria", () => editarMateria()]]));
   $("#grade-materias").replaceChildren(...comTopicos.map((materia) => {
     const total = materia.topicos.length;
     const pct = porcentagem(concluidos(materia.topicos), total);
@@ -247,12 +347,27 @@ function abrirMateria(materia) {
   $("#filtro-topicos").value = "";
   $("#filtro-vazio").hidden = true;
 
+  $("#acoes-materia").replaceChildren(...acoesAdmin([
+    ["Renomear", () => editarMateria(materia)],
+    ["+ Categoria", () => editarCategoria(materia)],
+    ["+ Tópico", () => editarTopico(materia)],
+    ["Excluir", () => excluir(
+      `Excluir "${materia.nome}"? Isso apaga ${materia.topicos.length} tópicos, com videoaulas, notas e prints dos alunos. Não dá para desfazer.`,
+      `/materias/${materia.id}`, "#/"), true]
+  ]));
+
   const montar = (topico) => {
     const linha = criarBotao("", "topico", () => irPara(rota(materia, topico)));
-    linha.id = `topico-${topico.slug}`;
     linha.append(criar("span", "", topico.titulo));
     linha.append(criar("span", `selo ${topico.status}`, NOMES_STATUS[topico.status]));
-    return linha;
+    const caixa = criar("div", "topico-linha");
+    caixa.id = `topico-${topico.slug}`;
+    caixa.append(linha, ...acoesAdmin([
+      ["Editar", () => editarTopico(materia, topico)],
+      ["Excluir", () => excluir(`Excluir o tópico "${topico.titulo}", com videoaulas, notas e prints?`,
+        `/topicos/${topico.id}`), true]
+    ]));
+    return caixa;
   };
 
   const blocos = materia.categorias.map((categoria, indice) => {
@@ -261,7 +376,14 @@ function abrirMateria(materia) {
     const titulo = criar("summary", "", categoria.nome);
     titulo.append(criar("small", "", `${concluidos(categoria.topicos)}/${categoria.topicos.length}`));
     const lista = criar("div", "lista-topicos");
-    lista.append(...categoria.topicos.map(montar));
+    const acoes = criar("div", "acoes admin");
+    acoes.append(...acoesAdmin([
+      ["Renomear", () => editarCategoria(materia, categoria)],
+      ["+ Tópico", () => editarTopico(materia, null, categoria.id)],
+      ["Excluir", () => excluir(`Excluir a categoria "${categoria.nome}"? Os tópicos ficam sem categoria.`,
+        `/categorias/${categoria.id}`), true]
+    ]));
+    lista.append(acoes, ...categoria.topicos.map(montar));
     secao.append(titulo, lista);
     return secao;
   });
@@ -290,8 +412,8 @@ function filtrarTopicos() {
   document.querySelectorAll(".categoria").forEach((secao) => {
     // Guarda como a seção estava antes do filtro, para restaurar depois
     if (termo && !secao.dataset.antes) secao.dataset.antes = secao.open ? "aberta" : "fechada";
-    const temResultado = Boolean(secao.querySelector(".topico:not([hidden])"));
-    secao.hidden = !temResultado;
+    const temResultado = Boolean(secao.querySelector(".topico-linha:not([hidden])"));
+    secao.hidden = Boolean(termo) && !temResultado;
     if (termo) {
       secao.open = temResultado;
     } else if (secao.dataset.antes) {
@@ -319,9 +441,12 @@ async function abrirTopico(materia, topico) {
   $("#titulo-topico").textContent = topico.titulo;
 
   $("#aba-video").textContent = ehMaster() ? "📺 Videoaula (Anexar)" : "📺 Videoaula";
-  $("#form-video").hidden = $("#form-editar").hidden = !ehMaster();
-  $("#editar-titulo").value = topico.titulo;
-  $("#editar-resumo").value = topico.resumo;
+  $("#form-video").hidden = !ehMaster();
+  $("#acoes-topico").replaceChildren(...acoesAdmin([
+    ["Editar tópico", () => editarTopico(materia, topico)],
+    ["Excluir", () => excluir(`Excluir o tópico "${topico.titulo}", com videoaulas, notas e prints?`,
+      `/topicos/${topico.id}`, rota(materia)), true]
+  ]));
   $("#nota").value = "";
   $("#nota").disabled = true;
   $("#aviso-salvo").textContent = "";
@@ -614,21 +739,34 @@ async function desenharAulas() {
     if (minhaVisita !== visita) return;
     $("#player").replaceChildren(criar("p", "vazio-aba",
       aulas.length ? "" : "Nenhuma aula anexada a este tópico ainda."));
-    const linhas = aulas.map((aula) => {
+    const linhas = aulas.map((aula, indice) => {
       const linha = criar("li", "aula");
       linha.append(
         criarBotao(`▶ ${aula.titulo} · ${linkParaPlayer(aula.url_video)?.origem}`, "aula-titulo", () => tocar(aula, linha)),
         criarBotao("Assistir", "botao estado", () => tocar(aula, linha))
       );
-      if (ehMaster()) {
-        linha.append(criarBotao("Remover", "botao perigo", () => {
+      const mover = (direcao) => () => tentar("#aviso-video", async () => {
+        await api(`/videoaulas/${aula.id}/mover`, { metodo: "POST", corpo: { direcao } });
+        await desenharAulas();
+      });
+      linha.append(...acoesAdmin([
+        ...(indice > 0 ? [["↑", mover("cima")]] : []),
+        ...(indice < aulas.length - 1 ? [["↓", mover("baixo")]] : []),
+        ["Editar", () => abrirModal("Editar videoaula", [
+          { nome: "titulo", rotulo: "Título", valor: aula.titulo, max: 160 },
+          { nome: "url_video", rotulo: "Link (YouTube, Vimeo ou Drive)", valor: aula.url_video, max: 500 }
+        ], async (d) => {
+          await api(`/videoaulas/${aula.id}`, { metodo: "PUT", corpo: d });
+          await desenharAulas();
+        })],
+        ["Remover", () => {
           if (!confirm(`Remover "${aula.titulo}"?`)) return;
           tentar("#aviso-video", async () => {
             await api(`/videoaulas/${aula.id}`, { metodo: "DELETE" });
-            desenharAulas();
+            await desenharAulas();
           });
-        }));
-      }
+        }, true]
+      ]));
       return linha;
     });
     $("#lista-aulas").replaceChildren(...linhas);
@@ -648,15 +786,12 @@ async function desenharPainel() {
   const cabecalho = criar("tr");
   cabecalho.append(...["Nome", "E-mail", "Nível", "Situação"].map((t) => criar("th", "", t)));
   $("#lista-usuarios").replaceChildren(cabecalho, ...usuarios.map((u) => {
-    const proprio = u.id === usuario.id;
     const nivel = criar("select");
     nivel.append(new Option("aluno", "aluno"), new Option("master", "master"));
     nivel.value = u.role;
-    nivel.disabled = proprio;
     nivel.addEventListener("change", () => alterarUsuario(u, { role: nivel.value }));
     const situacao = criarBotao(u.ativo ? "Desativar" : "Ativar", "botao",
       () => alterarUsuario(u, { ativo: !u.ativo }));
-    situacao.disabled = proprio;
 
     const tr = criar("tr");
     [u.nome, u.email, nivel, situacao].forEach((valor) => {
@@ -806,14 +941,13 @@ function iniciar() {
       desenharAulas();
     });
   });
-  $("#form-editar").addEventListener("submit", (e) => {
+  // Modal de edição
+  $("#modal-cancelar").addEventListener("click", () => $("#modal").close());
+  $("#modal-form").addEventListener("submit", (e) => {
     e.preventDefault();
-    tentar("#aviso-video", async () => {
-      await api(`/topicos/${topicoAtual.id}`, {
-        metodo: "PUT", corpo: { titulo: $("#editar-titulo").value, resumo: $("#editar-resumo").value }
-      });
-      await carregarCatalogo();
-      desenharRota();
+    tentar("#modal-erro", async () => {
+      await salvarModal(Object.fromEntries(new FormData(e.target)));
+      $("#modal").close();
     });
   });
 
