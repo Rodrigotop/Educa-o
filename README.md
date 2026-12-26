@@ -9,12 +9,11 @@ Plataforma de estudos: frontend em HTML, CSS e JS puro; backend em Node.js, Expr
 - `scripts/`: carga do conteúdo inicial e criação do master
 
 ## Permissões (checadas no servidor)
-| Ação | master | aluno | aluno liberado |
-|---|---|---|---|
-| Ver lista de tópicos e assistir videoaulas | sim | sim | sim |
-| Resumo, macetes, status, notas e prints próprios | sim | não | sim |
-| Anexar/remover videoaulas, criar/editar matérias e tópicos | sim | não | não |
-| Usuários, hierarquia, configurações e auditoria | sim | não | não |
+| Ação | master | aluno |
+|---|---|---|
+| Ver conteúdo, assistir videoaulas, marcar status, notas e prints próprios | sim | sim |
+| Anexar/remover videoaulas, criar/editar matérias e tópicos | sim | não |
+| Usuários, hierarquia e auditoria | sim | não |
 
 ## Rodar no computador
 Precisa de Node 22+ e MySQL 8.
@@ -36,7 +35,7 @@ Precisa de Node 22+ e MySQL 8.
 |---|---|
 | `POST /api/cadastro` (cria sempre um aluno), `POST /api/login`, `POST /api/logout`, `GET /api/eu` | todos |
 | `GET /api/catalogo`, `GET /api/topicos/:id/videoaulas` | logado |
-| `GET /api/topicos/:id/estudo`, `PUT .../status`, `PUT .../nota`, `POST .../prints`, `GET/DELETE /api/prints/:id` | master ou aluno liberado |
+| `GET /api/topicos/:id/estudo`, `PUT .../status`, `PUT .../nota`, `POST .../prints`, `GET/DELETE /api/prints/:id` | logado (cada um vê só o que é seu) |
 | `POST /api/topicos/:id/videoaulas`, `DELETE /api/videoaulas/:id` | master |
 | `POST /api/materias`, `PUT /api/materias/:id`, `POST /api/categorias`, `POST /api/topicos`, `PUT /api/topicos/:id` | master |
-| `/api/admin/usuarios`, `/api/admin/configuracoes`, `/api/admin/auditoria` | master |
+| `/api/admin/usuarios`, `/api/admin/auditoria` | master |

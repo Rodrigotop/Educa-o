@@ -6,7 +6,7 @@
    ========================================================= */
 "use strict";
 
-let usuario = null;          // { nome, email, role, podeEstudar }
+let usuario = null;          // { nome, email, role }
 let materias = [];
 let materiaAtual = null;
 let topicoAtual = null;
@@ -81,7 +81,7 @@ async function carregarCatalogo() {
 
 /* ---------- Navegação ---------- */
 function mostrarTela(nome) {
-  ["login", "inicio", "materia", "topico", "painel"].forEach((tela) =>
+  ["login", "inicio", "materia", "topico", "painel", "perfil"].forEach((tela) =>
     $(`#tela-${tela}`).classList.toggle("oculta", tela !== nome));
   window.scrollTo({ top: 0, behavior: "instant" });
 }
@@ -106,9 +106,9 @@ function mostrarLogin() {
   mostrarFormulario("login");
   document.querySelectorAll(".so-logado, #botao-painel").forEach((e) => (e.hidden = true));
   fecharMenu();
-  $("#tela-perfil").close();
-  ["#perfil-avatar", "#perfil-nome", "#perfil-role", "#dados-nome", "#dados-email", "#dados-role"]
-    .forEach((s) => ($(s).textContent = ""));
+  ["#perfil-avatar", "#perfil-nome", "#perfil-role", "#dados-avatar", "#dados-nome", "#dados-email",
+    "#dados-role", "#perfil-numeros", "#perfil-materias", "#perfil-revisar", "#perfil-proximos"]
+    .forEach((s) => $(s).replaceChildren());
   mostrarTela("login");
 }
 
@@ -124,7 +124,7 @@ async function entrar() {
 /* ---------- Perfil ---------- */
 function mostrarPerfil() {
   const papel = ehMaster() ? "Master" : "Aluno";
-  $("#perfil-avatar").textContent = (usuario.nome.trim()[0] || "?").toUpperCase();
+  $("#perfil-avatar").textContent = $("#dados-avatar").textContent = (usuario.nome.trim()[0] || "?").toUpperCase();
   $("#perfil-nome").textContent = $("#dados-nome").textContent = usuario.nome;
   $("#perfil-role").textContent = $("#dados-role").textContent = papel;
   $("#dados-email").textContent = usuario.email;
@@ -133,6 +133,49 @@ function mostrarPerfil() {
 function fecharMenu() {
   $("#menu-perfil").hidden = true;
   $("#botao-perfil").setAttribute("aria-expanded", "false");
+}
+
+/* Página "Meu Perfil": resumo do estudo de quem está logado */
+function abrirPerfil() {
+  const todos = materias.flatMap((materia) => materia.topicos.map((topico) => ({ materia, topico })));
+  const com = (status) => todos.filter((x) => x.topico.status === status);
+  const feitos = com("concluido").length;
+
+  $("#perfil-numeros").replaceChildren(...[
+    [feitos, "concluídos"], [com("revisar").length, "para revisar"],
+    [com("pendente").length, "pendentes"], [`${porcentagem(feitos, todos.length)}%`, "do conteúdo"]
+  ].map(([valor, rotulo]) => {
+    const caixa = criar("div", "caixa numero");
+    caixa.append(criar("strong", "", valor), criar("span", "texto-suave", rotulo));
+    return caixa;
+  }));
+
+  $("#perfil-materias").replaceChildren(...materias.filter((m) => m.topicos.length).map((materia) => {
+    const total = materia.topicos.length;
+    const ok = concluidos(materia.topicos);
+    const linha = criarBotao("", "perfil-materia", () => irPara(rota(materia)));
+    const barra = criar("span", "barra");
+    const preenchimento = criar("span");
+    preenchimento.style.width = `${porcentagem(ok, total)}%`;
+    barra.append(preenchimento);
+    linha.append(criar("span", "", `${materia.icone} ${materia.nome}`), criar("small", "", `${ok}/${total}`), barra);
+    return linha;
+  }));
+
+  const listar = (seletor, itens, vazio) => {
+    $(seletor).replaceChildren(...itens.slice(0, 5).map(({ materia, topico }) => {
+      const botao = criarBotao(topico.titulo, "", () => irPara(rota(materia, topico)));
+      botao.append(criar("small", "", materia.nome));
+      const item = criar("li");
+      item.append(botao);
+      return item;
+    }));
+    if (!itens.length) $(seletor).append(criar("li", "texto-suave", vazio));
+  };
+  listar("#perfil-revisar", com("revisar"), "Nada marcado para revisar.");
+  listar("#perfil-proximos", com("pendente"), "Nenhum assunto pendente.");
+  mostrarTela("perfil");
+  $("#dados-nome").focus({ preventScroll: true });
 }
 
 function irPara(endereco) {
@@ -149,7 +192,8 @@ function desenharRota() {
   const topico = materia?.topicos.find((t) => t.slug === idTopico);
   materiaAtual = materia || null;
 
-  if (idMateria === "painel" && ehMaster()) abrirPainel();
+  if (idMateria === "perfil") abrirPerfil();
+  else if (idMateria === "painel" && ehMaster()) abrirPainel();
   else if (topico) abrirTopico(materia, topico);
   else if (materia) abrirMateria(materia);
   else {
@@ -182,22 +226,18 @@ function desenharGrade() {
       criar("span", "card-icone", materia.icone),
       criar("span", "card-nome", materia.nome),
       criar("span", "card-descricao", descricao),
-      criar("span", "card-info", `${total} ${total === 1 ? "tópico" : "tópicos"}${usuario.podeEstudar ? ` · ${pct}% concluído` : ""}`)
+      criar("span", "card-info", `${total} ${total === 1 ? "tópico" : "tópicos"} · ${pct}% concluído`)
     );
-    if (usuario.podeEstudar) {
-      const barra = criar("span", "barra");
-      const preenchimento = criar("span");
-      preenchimento.style.width = `${pct}%`;
-      barra.append(preenchimento);
-      card.append(barra);
-    }
+    const barra = criar("span", "barra");
+    const preenchimento = criar("span");
+    preenchimento.style.width = `${pct}%`;
+    barra.append(preenchimento);
+    card.append(barra);
     return card;
   }));
   const todos = materias.flatMap((m) => m.topicos);
   const feitos = concluidos(todos);
-  $("#progresso-geral").textContent = usuario.podeEstudar
-    ? `${feitos} de ${todos.length} tópicos concluídos` : `${todos.length} tópicos disponíveis`;
-  $("#barra-geral").hidden = !usuario.podeEstudar;
+  $("#progresso-geral").textContent = `${feitos} de ${todos.length} tópicos concluídos`;
   $("#barra-geral span").style.width = `${porcentagem(feitos, todos.length)}%`;
 }
 
@@ -211,7 +251,7 @@ function abrirMateria(materia) {
     const linha = criarBotao("", "topico", () => irPara(rota(materia, topico)));
     linha.id = `topico-${topico.slug}`;
     linha.append(criar("span", "", topico.titulo));
-    if (usuario.podeEstudar) linha.append(criar("span", `selo ${topico.status}`, NOMES_STATUS[topico.status]));
+    linha.append(criar("span", `selo ${topico.status}`, NOMES_STATUS[topico.status]));
     return linha;
   };
 
@@ -219,8 +259,7 @@ function abrirMateria(materia) {
     const secao = criar("details", "categoria");
     secao.open = indice === 0;
     const titulo = criar("summary", "", categoria.nome);
-    titulo.append(criar("small", "", usuario.podeEstudar
-      ? `${concluidos(categoria.topicos)}/${categoria.topicos.length}` : ""));
+    titulo.append(criar("small", "", `${concluidos(categoria.topicos)}/${categoria.topicos.length}`));
     const lista = criar("div", "lista-topicos");
     lista.append(...categoria.topicos.map(montar));
     secao.append(titulo, lista);
@@ -231,7 +270,7 @@ function abrirMateria(materia) {
 
   const feitos = concluidos(materia.topicos);
   const total = materia.topicos.length;
-  $("#progresso-materia").textContent = usuario.podeEstudar ? `${feitos} de ${total} tópicos concluídos` : "";
+  $("#progresso-materia").textContent = `${feitos} de ${total} tópicos concluídos`;
   $("#barra-materia").style.width = `${porcentagem(feitos, total)}%`;
   mostrarTela("materia");
   $("#titulo-materia").focus({ preventScroll: true });
@@ -268,7 +307,6 @@ function filtrarTopicos() {
 async function abrirTopico(materia, topico) {
   topicoAtual = topico;
   const minhaVisita = visita;
-  const estuda = usuario.podeEstudar;
   const categoria = materia.categorias.find((c) => c.id === topico.categoria_id);
 
   const link = criar("a", "", materia.nome);
@@ -280,11 +318,7 @@ async function abrirTopico(materia, topico) {
   }));
   $("#titulo-topico").textContent = topico.titulo;
 
-  // Aluno sem liberação vê somente a videoaula
   $("#aba-video").textContent = ehMaster() ? "📺 Videoaula (Anexar)" : "📺 Videoaula";
-  ["resumo", "macetes", "prints"].forEach((aba) => ($(`#aba-${aba}`).hidden = !estuda));
-  $(".status").hidden = $(".lateral").hidden = !estuda;
-  $(".colunas").classList.toggle("so-videos", !estuda);
   $("#form-video").hidden = $("#form-editar").hidden = !ehMaster();
   $("#editar-titulo").value = topico.titulo;
   $("#editar-resumo").value = topico.resumo;
@@ -293,11 +327,10 @@ async function abrirTopico(materia, topico) {
   $("#aviso-salvo").textContent = "";
   $("#painel-resumo").replaceChildren();
   $("#painel-macetes").replaceChildren();
-  trocarAba(estuda ? "resumo" : "video");
+  trocarAba("resumo");
   mostrarTela("topico");
   $("#titulo-topico").focus({ preventScroll: true });
   desenharAulas();
-  if (!estuda) return;
 
   await tentar("#aviso-salvo", async () => {
     const dados = await api(`/topicos/${topico.id}/estudo`);
@@ -610,9 +643,7 @@ async function abrirPainel() {
 }
 
 async function desenharPainel() {
-  const [usuarios, config, logs] = await Promise.all(
-    ["usuarios", "configuracoes", "auditoria"].map((r) => api(`/admin/${r}`)));
-  $("#liberar-alunos").checked = config.aluno_resumos;
+  const [usuarios, logs] = await Promise.all(["usuarios", "auditoria"].map((r) => api(`/admin/${r}`)));
 
   const cabecalho = criar("tr");
   cabecalho.append(...["Nome", "E-mail", "Nível", "Situação"].map((t) => criar("th", "", t)));
@@ -821,13 +852,10 @@ function iniciar() {
     $("#menu-perfil").hidden = !abrir;
     $("#botao-perfil").setAttribute("aria-expanded", String(abrir));
   });
-  $("#botao-meu-perfil").addEventListener("click", () => { fecharMenu(); $("#tela-perfil").showModal(); });
+  $("#botao-meu-perfil").addEventListener("click", () => { fecharMenu(); irPara("#/perfil"); });
+  $("#botao-voltar-perfil").addEventListener("click", () => irPara("#/"));
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") fecharMenu(); });
   document.addEventListener("click", (e) => { if (!e.target.closest(".perfil")) fecharMenu(); });
-  $("#liberar-alunos").addEventListener("change", (e) => tentar("#aviso-painel", async () => {
-    await api("/admin/configuracoes", { metodo: "PUT", corpo: { aluno_resumos: e.target.checked } });
-    await desenharPainel();
-  }));
   $("#form-topico [name=materia_id]").addEventListener("change", preencherCategorias);
   formularioDoPainel("#form-usuario", "/admin/usuarios", (d) => d);
   formularioDoPainel("#form-materia", "/materias", (d) => ({ ...d, slug: paraSlug(d.nome) }));

@@ -536,7 +536,6 @@ select.campo { font: inherit; }
 .rolagem { overflow-x: auto; }
 .tabela-usuarios { table-layout: auto; }
 #lista-auditoria { padding-left: 1.25rem; font-size: 0.9rem; overflow-wrap: anywhere; }
-.colunas.so-videos { grid-template-columns: minmax(0, 1fr); }
 
 /* =========================================================
    8. RODAPÉ E CELULAR
@@ -587,11 +586,6 @@ select.campo { font: inherit; }
 }
 .menu-perfil button { font: inherit; text-align: left; color: var(--texto); background: none; border: 0; border-radius: 6px; padding: 0.5rem 0.75rem; cursor: pointer; }
 .menu-perfil button:hover { background: var(--destaque-suave); }
-.dialogo-perfil { width: min(360px, 92vw); padding: 1.5rem; }
-.dialogo-perfil dl { margin: 1rem 0; }
-.dialogo-perfil dt { font-size: 0.85rem; color: var(--texto-suave); }
-.dialogo-perfil dd { margin-bottom: 0.6rem; overflow-wrap: anywhere; }
-
 .hero {
   margin-top: 1.5rem; padding: 2rem 1.25rem; border-radius: 18px;
   border: 1px solid var(--borda); background: linear-gradient(135deg, #e8f1fd, #efe9fd);
@@ -609,3 +603,29 @@ select.campo { font: inherit; }
 .card-icone { font-size: 2.6rem; }
 .card-descricao { font-size: 0.93rem; color: var(--texto-suave); flex: 1; }
 .card .barra span { background: var(--cor); }
+
+/* =========================================================
+   10. PÁGINA "MEU PERFIL"
+   ========================================================= */
+.perfil-capa {
+  display: flex; align-items: center; gap: 1.25rem; margin: 1rem 0; padding: 1.5rem;
+  border: 1px solid var(--borda); border-radius: 18px; overflow-wrap: anywhere;
+  background: linear-gradient(135deg, #e8f1fd, #efe9fd);
+}
+:root[data-tema="escuro"] .perfil-capa { background: linear-gradient(135deg, #111c3d, #24164a); }
+.perfil-capa h2 { margin: 0; line-height: 1.25; }
+.avatar-grande { width: 84px; height: 84px; font-size: 2.2rem; }
+.numeros { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); margin-bottom: 1rem; }
+.numero { display: grid; text-align: center; }
+.numero strong { font-size: 1.8rem; color: var(--destaque); }
+.perfil-colunas { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); align-items: start; }
+.perfil-listas { display: grid; gap: 1rem; }
+.perfil-materia {
+  display: grid; grid-template-columns: 1fr auto; width: 100%; text-align: left; padding: 0.6rem 0;
+  font: inherit; color: var(--texto); background: none; border: 0; cursor: pointer;
+}
+.perfil-materia .barra { grid-column: 1 / -1; }
+.perfil-topicos { list-style: none; }
+.perfil-topicos button { width: 100%; text-align: left; font: inherit; color: var(--texto); background: none; border: 0; border-bottom: 1px solid var(--borda); padding: 0.5rem 0; cursor: pointer; }
+.perfil-topicos small { display: block; color: var(--texto-suave); }
+.perfil-topicos button:hover, .perfil-materia:hover { color: var(--destaque); }
